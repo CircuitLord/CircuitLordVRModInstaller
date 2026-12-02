@@ -202,7 +202,9 @@ namespace BigWalkVRInstaller.Installers
         void Extract(ZipArchiveEntry entry, string relativePath, ICollection<string> written)
         {
             var destination = Destination(relativePath, written);
-            entry.ExtractToFile(destination, true);
+            // linux extracts the zip's read only modes, such as Northstar's 0555 dlls, so overwriting would fail
+            File.Delete(destination);
+            entry.ExtractToFile(destination);
             // the frame launcher's scripts run each other
             if (relativePath.EndsWith(".sh", StringComparison.Ordinal)) Platform.MarkExecutable(destination);
         }
