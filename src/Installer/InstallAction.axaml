@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="BigWalkVRInstaller.InstallAction">
+    <!-- install or update button, or the Installed chip, joined to the release channel dropdown -->
+    <StackPanel Orientation="Horizontal">
+        <Button x:Name="ActionButton" Theme="{StaticResource Primary}" Padding="18,7" Click="Action_Click" />
+        <ContentControl x:Name="InstalledChip" Theme="{StaticResource InstalledChip}" />
+        <Button x:Name="ChannelsButton" Theme="{StaticResource ChannelsButton}" Click="Channels_Click" />
+    </StackPanel>
+</UserControl>

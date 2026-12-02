@@ -1,5 +1,5 @@
-using System.Windows.Controls;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
 
 namespace BigWalkVRInstaller
 {
@@ -8,10 +8,10 @@ namespace BigWalkVRInstaller
     {
         public static void Set(Border badge, TextBlock label, bool done)
         {
-            badge.Background = (Brush)badge.FindResource(done ? "GreenFill" : "Hover");
-            badge.BorderBrush = (Brush)badge.FindResource(done ? "GreenFillBorder" : "Stroke");
+            badge.Background = App.Resource<IBrush>(done ? "GreenFill" : "Hover");
+            badge.BorderBrush = App.Resource<IBrush>(done ? "GreenFillBorder" : "Stroke");
             label.Text = done ? "✓" : (string)label.Tag;
-            label.Foreground = (Brush)label.FindResource(done ? "Green" : "TextDim");
+            label.Foreground = App.Resource<IBrush>(done ? "Green" : "TextDim");
         }
     }
 }

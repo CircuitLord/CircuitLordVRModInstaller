@@ -1,8 +1,13 @@
 $ErrorActionPreference = "Stop"
 $PublicDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $PublicSlug = "CircuitLord/CircuitLordVRModInstaller"
-# older manifests are frozen for older installers
-$ManifestPath = Join-Path $PublicDir "manifest-v3.json"
+# older manifests are frozen for older installers, v3's installer entry still moves portable installers to the setup
+$ManifestPath = Join-Path $PublicDir "manifest-v4.json"
+$LegacyManifestPath = Join-Path $PublicDir "manifest-v3.json"
+# build-installer.ps1 output, the setup keeps the old portable exe name so the latest download link stays valid
+$InstallerDist = Join-Path $PublicDir "dist"
+$SetupAsset = Join-Path $InstallerDist "CircuitLordVRModInstaller.exe"
+$LinuxAsset = Join-Path $InstallerDist "CircuitLordVRModInstaller-linux-arm64"
 
 function Invoke-Native([string]$Exe, [string[]]$Arguments, [switch]$Quiet) {
     $previous = $ErrorActionPreference
@@ -28,12 +33,12 @@ function Write-Utf8([string]$Path, [string]$Text) {
 
 function Read-Manifest {
     $manifest = Get-Content $ManifestPath -Raw | ConvertFrom-Json
-    if ($manifest.schemaVersion -ne 3) { throw "manifest schema is not supported" }
+    if ($manifest.schemaVersion -ne 4) { throw "manifest schema is not supported" }
     return $manifest
 }
 
-function Write-Manifest($Manifest) {
-    Write-Utf8 $ManifestPath (($Manifest | ConvertTo-Json -Depth 10) + "`n")
+function Write-Manifest($Manifest, [string]$Path = $ManifestPath) {
+    Write-Utf8 $Path (($Manifest | ConvertTo-Json -Depth 10) + "`n")
 }
 
 function Set-Prop($Object, [string]$Name, $Value) {
@@ -45,16 +50,16 @@ function Release-AssetUrl([string]$Tag, [string]$FileName) {
     return "https://github.com/$PublicSlug/releases/download/$Tag/$FileName"
 }
 
-function Publish-ReleaseAsset([string]$Path, [string]$Tag, [string]$Title, [string]$Notes, [switch]$Replace, [switch]$Prerelease) {
+function Publish-ReleaseAsset([string[]]$Path, [string]$Tag, [string]$Title, [string]$Notes, [switch]$Replace, [switch]$Prerelease, [switch]$Latest) {
     if (!(Get-Command gh -ErrorAction SilentlyContinue)) { throw "gh CLI not found" }
     $exists = (Invoke-Native gh @("release", "view", $Tag, "--repo", $PublicSlug) -Quiet) -eq 0
     if ($exists) {
-        $arguments = @("release", "upload", $Tag, $Path, "--repo", $PublicSlug)
+        $arguments = @("release", "upload", $Tag) + $Path + @("--repo", $PublicSlug)
         if ($Replace) { $arguments += "--clobber" }
         if ((Invoke-Native gh $arguments) -ne 0) { throw "release upload failed" }
         return
     }
-    $arguments = @("release", "create", $Tag, $Path, "--repo", $PublicSlug, "--title", $Title, "--notes", $Notes, "--latest=false")
+    $arguments = @("release", "create", $Tag) + $Path + @("--repo", $PublicSlug, "--title", $Title, "--notes", $Notes, "--latest=$("$Latest".ToLower())")
     if ($Prerelease) { $arguments += "--prerelease" }
     if ((Invoke-Native gh $arguments) -ne 0) {
         throw "release creation failed"
@@ -62,7 +67,7 @@ function Publish-ReleaseAsset([string]$Path, [string]$Tag, [string]$Title, [stri
 }
 
 function Commit-Manifest([string]$Message) {
-    if ((Invoke-Native git @("-C", $PublicDir, "add", "--", (Split-Path $ManifestPath -Leaf))) -ne 0) { throw "git add failed" }
+    if ((Invoke-Native git @("-C", $PublicDir, "add", "--", (Split-Path $ManifestPath -Leaf), (Split-Path $LegacyManifestPath -Leaf))) -ne 0) { throw "git add failed" }
     if ((Invoke-Native git @("-C", $PublicDir, "commit", "-m", $Message)) -ne 0) { throw "git commit failed" }
     if ((Invoke-Native git @("-C", $PublicDir, "push")) -ne 0) { throw "git push failed" }
 }

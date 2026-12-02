@@ -38,7 +38,7 @@ namespace BigWalkVRInstaller.Services
             };
 
             if (!logs.Any(log => File.Exists(log.Value))) throw new Exception("No Big Walk log files were found.");
-            var reportPath = DesktopReportPath("BigWalkVR");
+            var reportPath = ReportPath(Platform.CrashReportDirectory(), "BigWalkVR");
             using (var stream = File.Create(reportPath))
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
                 foreach (var log in logs)
@@ -91,8 +91,7 @@ namespace BigWalkVRInstaller.Services
                 latestSession = latest?.Name
             };
 
-            var directory = outputDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            var reportPath = Path.Combine(directory, $"Titanfall2VR-CrashReport-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+            var reportPath = ReportPath(outputDirectory ?? Platform.CrashReportDirectory(), "Titanfall2VR");
             using (var stream = File.Create(reportPath))
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
             {
@@ -103,9 +102,7 @@ namespace BigWalkVRInstaller.Services
             return reportPath;
         }
 
-        static string DesktopReportPath(string name) => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-            $"{name}-CrashReport-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+        static string ReportPath(string directory, string name) => Path.Combine(directory, $"{name}-CrashReport-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
 
         static void AddSessionFiles(IDictionary<string, string> files, DirectoryInfo session, string entryDirectory)
         {

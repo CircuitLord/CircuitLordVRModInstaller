@@ -6,7 +6,7 @@ namespace BigWalkVRInstaller.Services
 {
     public class AppSettings
     {
-        public const string ManifestUrl = "https://raw.githubusercontent.com/CircuitLord/CircuitLordVRModInstaller/main/manifest-v3.json";
+        public const string ManifestUrl = "https://raw.githubusercontent.com/CircuitLord/CircuitLordVRModInstaller/main/manifest-v4.json";
         public string GamePath;
         public string BigWalkPath;
         public string Titanfall2Path;

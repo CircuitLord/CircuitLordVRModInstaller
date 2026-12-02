@@ -21,12 +21,14 @@ namespace BigWalkVRInstaller
         protected void Notify(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
 
-    // manifest-v3.json shapes, v3 Titanfall 2 VR packages ship game derived files as patches
+    // manifest-v4.json shapes, v4 adds the Steam Frame installer, Titanfall 2 VR packages since v3 ship game derived files as patches
     public class Manifest
     {
         public int schemaVersion;
         public string name;
+        // Windows setup exe and Steam Frame linux-arm64 binary
         public ReleaseInfo installer;
+        public ReleaseInfo installerLinux;
         public ReleaseInfo bepinex;
         public ManifestMod titanfall2vr;
         // third party packages unpacked into the TF2VR profile, each release reviewed before listing
