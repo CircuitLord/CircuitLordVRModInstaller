@@ -157,7 +157,9 @@ namespace BigWalkVRInstaller
             {
                 var size = (uint)Marshal.SizeOf<VREvent_t_Packed>();
                 while (_pollEvent(_overlay, _event, size)) HandleEvent();
-                if (OpenVR.Overlay.IsOverlayVisible(_overlay)) ShowFrame(_window.CaptureRenderedFrame());
+                if (!OpenVR.Overlay.IsOverlayVisible(_overlay)) return;
+                // each capture is a new bitmap in native memory, so free it now instead of in the finalizer
+                using (var frame = _window.CaptureRenderedFrame()) ShowFrame(frame);
             }
 
             static void HandleEvent()

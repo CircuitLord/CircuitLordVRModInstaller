@@ -701,8 +701,7 @@ namespace BigWalkVRInstaller
                     }
                     if (!await ConfirmLaunchPermissions(Platform.ElevatedApps())) return;
                     await EnsureTitanfallFolderAccess();
-                    // starting takes a while, the button shows it until the game runs
-                    LaunchButton.Content = "Launching…";
+                    OpenLaunchModal("Launching Titanfall 2 VR...", "If the EA app opens, make sure you're signed in.", stoppable: false);
                     Status(Platform.EaSignInStep ? "Checking headset resolution..." : "Starting the EA app. Sign in if it asks, then Titanfall 2 starts.");
                     await Task.Run(() => _titanfall.Play());
                     Status("Starting Titanfall 2 VR...");
@@ -720,6 +719,7 @@ namespace BigWalkVRInstaller
                 }
                 finally
                 {
+                    LaunchOverlay.IsVisible = false;
                     SetTitanfallBusy(false);
                 }
                 return;
@@ -750,15 +750,20 @@ namespace BigWalkVRInstaller
             }
         }
 
-        void ShowLaunchModal(string title, string description)
+        void OpenLaunchModal(string title, string description, bool stoppable)
         {
-            StopWatcher();
             LaunchTitle.Text = title;
             LaunchDescription.Text = description;
             LaunchDescription.IsVisible = !string.IsNullOrEmpty(description);
             GenPanel.IsVisible = false;
+            LaunchStopButton.IsVisible = stoppable;
             LaunchOverlay.IsVisible = true;
+        }
 
+        void ShowLaunchModal(string title, string description)
+        {
+            StopWatcher();
+            OpenLaunchModal(title, description, stoppable: true);
             _watcher = new GameStartupWatcher(_bigWalk.GamePath, new Progress<LaunchPhase>(OnLaunchPhase));
             _watcher.Start();
         }

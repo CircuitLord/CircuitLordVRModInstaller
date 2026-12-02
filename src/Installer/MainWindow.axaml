@@ -488,7 +488,7 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <Button Theme="{StaticResource Ghost}" Content="Stop" Padding="16,7" Margin="0,18,0,0"
+                    <Button x:Name="LaunchStopButton" Theme="{StaticResource Ghost}" Content="Stop" Padding="16,7" Margin="0,18,0,0"
                             HorizontalAlignment="Right" Click="LaunchStop_Click" />
                 </StackPanel>
             </Border>
