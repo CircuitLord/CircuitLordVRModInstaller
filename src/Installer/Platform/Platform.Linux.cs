@@ -37,6 +37,9 @@ namespace BigWalkVRInstaller
 
         public static string CrashReportDirectory() => Directory.CreateDirectory(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)).FullName;
 
+        // proton has no windows event log
+        public static string CrashEvents(string exeName) => null;
+
         // forwards to the running client
         public static string SteamExePath() => "steam";
 

@@ -201,6 +201,9 @@ namespace InstallerValidation
                 File.WriteAllText(Path.Combine(logs, "nsdump-test.dmp"), "minidump");
                 File.WriteAllText(Path.Combine(diagnostics, "engine.txt"), "engine-log");
                 File.WriteAllText(Path.Combine(diagnostics, "events.txt"), "events");
+                var frameLogs = Directory.CreateDirectory(Path.Combine(root, "TF2VR", "frame")).FullName;
+                File.WriteAllText(Path.Combine(frameLogs, "launch.log"), "waiting for the EA app to sign in");
+                File.WriteAllText(Path.Combine(frameLogs, "ea_run.log"), "ea-log");
                 var report = CrashReportService.CreateTitanfall(root, root);
                 using (var archive = ZipFile.OpenRead(report))
                 {
@@ -209,9 +212,11 @@ namespace InstallerValidation
                     Assert(archive.GetEntry("Titanfall2VR/engine.txt") != null, "engine log missing from crash report");
                     Assert(archive.GetEntry("report.json") != null, "crash metadata missing from report");
                     Assert(archive.GetEntry("Launcher/launcher.txt") != null, "launcher log missing from report");
+                    Assert(archive.GetEntry("Frame/launch.log") != null && archive.GetEntry("Frame/ea_run.log") != null, "Steam Frame launcher logs missing from report");
                 }
 
                 ValidateCrashCaptureReport(root, profile);
+                Assert(Platform.CrashEvents("Big Walk.exe") != null, "windows crash event query failed");
 
                 installer.Uninstall();
                 Assert(!File.Exists(Path.Combine(root, "Titanfall2VRLauncher.exe")), "renamed launcher survived uninstall");

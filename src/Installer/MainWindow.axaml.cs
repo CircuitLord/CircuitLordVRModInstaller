@@ -1036,7 +1036,7 @@ namespace BigWalkVRInstaller
             else await PromptCrashReport("Create crash report");
         }
 
-        Task PromptCrashReport(string title) => PromptCrashReport(title, "the BepInEx and Unity logs", () => CrashReportService.Create(_bigWalk.GamePath));
+        Task PromptCrashReport(string title) => PromptCrashReport(title, "the BepInEx and Unity logs and saved crash diagnostics", () => CrashReportService.Create(_bigWalk.GamePath));
 
         async Task PromptCrashReport(string title, string contents, Func<string> create)
         {

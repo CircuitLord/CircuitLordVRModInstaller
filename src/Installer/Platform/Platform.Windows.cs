@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.Eventing.Reader;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using System.Text;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Media;
@@ -83,6 +85,24 @@ namespace BigWalkVRInstaller
         public static void RevealFile(string path) => Process.Start("explorer.exe", $"/select,\"{path}\"");
 
         public static string CrashReportDirectory() => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+
+        // windows logs every crash, including fail fast exits that skip unity's crash handler
+        public static string CrashEvents(string exeName)
+        {
+            var query = new EventLogQuery("Application", PathType.LogName, "*[System[Provider[@Name='Application Error'] and EventID=1000 and TimeCreated[timediff(@SystemTime) <= 2592000000]]]") { ReverseDirection = true };
+            var text = new StringBuilder();
+            var count = 0;
+            using (var reader = new EventLogReader(query))
+                for (var record = reader.ReadEvent(); record != null && count < 11; record = reader.ReadEvent())
+                    using (record)
+                    {
+                        var values = record.Properties.Select(property => property.Value).ToArray();
+                        if (!exeName.Equals(values[0] as string, StringComparison.OrdinalIgnoreCase)) continue;
+                        text.AppendLine($"{record.TimeCreated:O} pid={values[8]} exception=0x{values[6]} module={values[3]} version={values[4]} offset=0x{values[7]} app={values[1]}");
+                        count++;
+                    }
+            return text.ToString();
+        }
 
         public static string SteamExePath()
         {
