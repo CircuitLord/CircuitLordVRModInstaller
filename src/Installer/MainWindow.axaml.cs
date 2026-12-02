@@ -52,6 +52,8 @@ namespace BigWalkVRInstaller
         Task _manifestFetch;
         bool _bepInExBusy;
         bool _titanfallBusy;
+        // a launch changes no files, so the app may close during it and leave the launch running
+        bool _titanfallLaunching;
         GameStartupWatcher _watcher;
         Control _changelogLink;
         Func<Task> _changelogUpdate;
@@ -558,7 +560,7 @@ namespace BigWalkVRInstaller
         }
 
         // installs, launches and the installer's own update keep the dashboard overlay running off the dashboard
-        public bool Busy => _titanfallBusy || _bepInExBusy || !SelfUpdateButton.IsEnabled || _mods.Concat(_titanfallAddons).Any(mod => mod.Busy);
+        public bool Busy => (_titanfallBusy && !_titanfallLaunching) || _bepInExBusy || !SelfUpdateButton.IsEnabled || _mods.Concat(_titanfallAddons).Any(mod => mod.Busy);
 
         void SetTitanfallBusy(bool busy)
         {
@@ -694,6 +696,7 @@ namespace BigWalkVRInstaller
             PulseLaunch(false);
             if (_selectedGame == SelectedGame.Titanfall2)
             {
+                _titanfallLaunching = true;
                 SetTitanfallBusy(true);
                 try
                 {
@@ -725,6 +728,7 @@ namespace BigWalkVRInstaller
                 finally
                 {
                     LaunchOverlay.IsVisible = false;
+                    _titanfallLaunching = false;
                     SetTitanfallBusy(false);
                 }
                 return;
