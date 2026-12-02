@@ -135,7 +135,7 @@
                 <Button x:Name="MinimizeButton" Theme="{StaticResource TitlebarButton}" Click="Minimize_Click" AutomationProperties.Name="Minimize">
                     <PathIcon Data="{StaticResource MinimizeGlyph}" Width="10" Height="10" />
                 </Button>
-                <Button Theme="{StaticResource TitlebarClose}" Click="Close_Click" AutomationProperties.Name="Close">
+                <Button x:Name="CloseButton" Theme="{StaticResource TitlebarClose}" Click="Close_Click" AutomationProperties.Name="Close">
                     <PathIcon Data="{StaticResource CloseGlyph}" Width="10" Height="10" />
                 </Button>
             </StackPanel>

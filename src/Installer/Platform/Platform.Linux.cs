@@ -82,16 +82,21 @@ namespace BigWalkVRInstaller
         }
 
         // wine processes keep their windows path in the command line
-        public static bool IsTitanfall2Running() => Directory.GetDirectories("/proc").Any(process =>
+        public static bool IsTitanfall2Running() =>
+            FindProcess(command => command.Contains("\\Titanfall2VRLauncher.exe") || command.Contains("\\Titanfall2.exe")) != 0;
+
+        // the first process whose nul separated command line matches, or 0
+        static int FindProcess(Func<string, bool> matches)
         {
-            try
+            foreach (var process in Directory.GetDirectories("/proc"))
             {
-                var command = File.ReadAllText(Path.Combine(process, "cmdline"));
-                return command.Contains("\\Titanfall2VRLauncher.exe") || command.Contains("\\Titanfall2.exe");
+                if (!int.TryParse(Path.GetFileName(process), out var pid)) continue;
+                try { if (matches(File.ReadAllText(Path.Combine(process, "cmdline")))) return pid; }
+                // exited while listing
+                catch (IOException) { }
             }
-            // exited while listing
-            catch (IOException) { return false; }
-        });
+            return 0;
+        }
 
         public static string[] ElevatedApps() => Array.Empty<string>();
     }

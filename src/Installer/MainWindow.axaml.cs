@@ -62,8 +62,8 @@ namespace BigWalkVRInstaller
             TitanfallAddonsList.ItemsSource = _titanfallAddons;
             LogsList.ItemsSource = _logs;
             VersionText.Text = "v" + SelfUpdater.CurrentVersion;
-            // the dashboard has no window to minimize and no file pickers, closing quits the overlay
-            MinimizeButton.IsVisible = TitanfallFolderButtons.IsVisible = !Platform.InDashboard;
+            // the dashboard has no window to minimize and no file pickers, and the overlay keeps running so the library entry opens it at once
+            MinimizeButton.IsVisible = CloseButton.IsVisible = TitanfallFolderButtons.IsVisible = !Platform.InDashboard;
             // the Frame's launch opens the EA app's sign in itself
             TitanfallEaCard.IsVisible = Platform.EaSignInStep;
             TitanfallModCard.Step = Platform.EaSignInStep ? 3 : 2;
@@ -553,6 +553,9 @@ namespace BigWalkVRInstaller
                 SetTitanfallBusy(false);
             }
         }
+
+        // installs, launches and the installer's own update keep the dashboard overlay running off the dashboard
+        public bool Busy => _titanfallBusy || _bepInExBusy || !SelfUpdateButton.IsEnabled || _mods.Concat(_titanfallAddons).Any(mod => mod.Busy);
 
         void SetTitanfallBusy(bool busy)
         {

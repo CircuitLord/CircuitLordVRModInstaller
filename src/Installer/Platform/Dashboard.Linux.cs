@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -18,10 +19,11 @@ using Valve.VR;
 
 namespace BigWalkVRInstaller
 {
-    // the installer lives in SteamVR's dashboard: SteamVR starts it with OverlayArgument, and the Steam library entry only opens the dashboard to it
+    // the installer lives in SteamVR's dashboard: the Steam library entry has SteamVR start it with OverlayArgument, and the tab's close button quits it
     public static partial class Platform
     {
         const string OverlayKey = "circuitlord.vrmodinstaller";
+        const string LauncherKey = OverlayKey + ".launcher";
         const string OverlayName = "CircuitLord's VR Mod Installer";
         const string OverlayArgument = "--overlay";
 
@@ -33,10 +35,27 @@ namespace BigWalkVRInstaller
             .UseSkia().WithInterFont()
             .AfterSetup(_ => Dispatcher.UIThread.Post(() => DashboardOverlay.Start(((IClassicDesktopStyleApplicationLifetime)Application.Current.ApplicationLifetime).MainWindow)));
 
-        // registers the dashboard app with SteamVR, starts it unless it runs and opens the dashboard to it
+        // registers the dashboard app with SteamVR and starts it, a running one opens the dashboard to itself
         public static bool RunDashboardLauncher(string[] args)
         {
             if (args.Length == 1 && args[0] == OverlayArgument) return false;
+            // stays running while an install or launch finishes off the dashboard
+            var running = FindProcess(command => command == Environment.ProcessPath + "\0" + OverlayArgument + "\0");
+            if (running != 0)
+            {
+                if (kill(running, ShowSignal) != 0) throw new Exception("couldn't reach the running installer");
+                return true;
+            }
+            // vrserver reads steam's game ids from the process environment and makes vrclient wait 2 seconds for an app key, so the launcher runs again without them
+            if (Environment.GetEnvironmentVariable("SteamGameId") != null)
+            {
+                var info = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath);
+                foreach (var name in new[] { "SteamGameId", "SteamOverlayGameId", "SteamAppId", "LD_PRELOAD" }) info.Environment.Remove(name);
+                using (var launcher = System.Diagnostics.Process.Start(info)) launcher.WaitForExit();
+                return true;
+            }
+            // matched by its path it would count as the overlay, which then couldn't start
+            setenv("STEAMVR_APPKEY", LauncherKey, 1);
             InitOpenVR();
             var manifest = Path.Combine(AppContext.BaseDirectory, "dashboard.vrmanifest");
             File.WriteAllText(manifest, JsonSerializer.Serialize(new
@@ -57,22 +76,16 @@ namespace BigWalkVRInstaller
                 }
             }));
             Check(OpenVR.Applications.AddApplicationManifest(manifest, false));
-            Check(OpenVR.Applications.SetApplicationAutoLaunch(OverlayKey, true));
-            ulong overlay = 0;
-            if (OpenVR.Overlay.FindOverlay(OverlayKey, ref overlay) != EVROverlayError.None)
-            {
-                Check(OpenVR.Applications.LaunchDashboardOverlay(OverlayKey));
-                var deadline = DateTime.Now.AddSeconds(30);
-                while (OpenVR.Overlay.FindOverlay(OverlayKey, ref overlay) != EVROverlayError.None)
-                {
-                    if (DateTime.Now > deadline) throw new Exception("the dashboard overlay didn't start");
-                    Thread.Sleep(250);
-                }
-            }
-            OpenVR.Overlay.ShowDashboard(OverlayKey);
+            // installs before quitting off the dashboard had SteamVR start it with every session
+            Check(OpenVR.Applications.SetApplicationAutoLaunch(OverlayKey, false));
+            Check(OpenVR.Applications.LaunchDashboardOverlay(OverlayKey));
             OpenVR.Shutdown();
             return true;
         }
+
+        const int ShowSignal = 10; // SIGUSR1
+        [DllImport("libc")] static extern int kill(int pid, int signal);
+        [DllImport("libc")] static extern int setenv(string name, string value, int overwrite);
 
         static void InitOpenVR()
         {
@@ -108,6 +121,11 @@ namespace BigWalkVRInstaller
             static byte[] _frame, _shown;
             static uint _texture;
             static PixelSize _textureSize;
+            static PosixSignalRegistration _showSignal;
+            static bool _closing;
+            static Action<Point, RawInputModifiers> _mouseMove;
+            static Action<Point, MouseButton, RawInputModifiers> _mouseDown, _mouseUp;
+            static Action<Point, Vector, RawInputModifiers> _mouseWheel;
 
             public static void Start(Window window)
             {
@@ -121,6 +139,8 @@ namespace BigWalkVRInstaller
                 Check(OpenVR.Overlay.SetOverlayWidthInMeters(_overlay, WidthInMeters));
                 Check(OpenVR.Overlay.SetOverlayInputMethod(_overlay, VROverlayInputMethod.Mouse));
                 Check(OpenVR.Overlay.SetOverlayFlag(_overlay, VROverlayFlags.SendVRSmoothScrollEvents, true));
+                Check(OpenVR.Overlay.SetOverlayFlag(_overlay, VROverlayFlags.EnableControlBar, true));
+                Check(OpenVR.Overlay.SetOverlayFlag(_overlay, VROverlayFlags.EnableControlBarClose, true));
                 var mouse = new HmdVector2_t { v0 = (float)(window.ClientSize.Width * Scale), v1 = (float)(window.ClientSize.Height * Scale) };
                 Check(OpenVR.Overlay.SetOverlayMouseScale(_overlay, ref mouse));
                 PrepareWindow();
@@ -129,7 +149,16 @@ namespace BigWalkVRInstaller
                 // the texture's first row is the frame's top, GL samples it as the bottom
                 var bounds = new VRTextureBounds_t { uMin = 0, vMin = 1, uMax = 1, vMax = 0 };
                 Check(OpenVR.Overlay.SetOverlayTextureBounds(_overlay, ref bounds));
+                // the first frame is ready before the dashboard opens to it, also after an update restarts the installer
+                using (var frame = _window.CaptureRenderedFrame()) ShowFrame(frame);
+                OpenVR.Overlay.ShowDashboard(OverlayKey);
                 new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Background, (sender, e) => Update()).Start();
+                // the steam library entry's launcher
+                _showSignal = PosixSignalRegistration.Create((PosixSignal)ShowSignal, context =>
+                {
+                    context.Cancel = true;
+                    Dispatcher.UIThread.Post(() => OpenVR.Overlay.ShowDashboard(OverlayKey));
+                });
             }
 
             // the headless window renders at a fixed scale of 1 and opens popups as separate windows the frame wouldn't show
@@ -140,6 +169,12 @@ namespace BigWalkVRInstaller
                 ((Action<double>)impl.GetType().GetProperty("ScalingChanged").GetValue(impl)).Invoke(Scale);
                 Application.Current.Styles.Add(new Style(x => x.OfType<Popup>()) { Setters = { new Setter(Popup.ShouldUseOverlayLayerProperty, true) } });
                 ToolTip.SetServiceEnabled(_window, false);
+                // the public input extensions render twice per event, so queued laser moves blocked the UI thread for seconds, the window's own input waits for the next capture
+                var input = impl.GetType().GetInterfaces().Single(type => type.Name == "IHeadlessWindow");
+                _mouseMove = input.GetMethod("MouseMove").CreateDelegate<Action<Point, RawInputModifiers>>(impl);
+                _mouseDown = input.GetMethod("MouseDown").CreateDelegate<Action<Point, MouseButton, RawInputModifiers>>(impl);
+                _mouseUp = input.GetMethod("MouseUp").CreateDelegate<Action<Point, MouseButton, RawInputModifiers>>(impl);
+                _mouseWheel = input.GetMethod("MouseWheel").CreateDelegate<Action<Point, Vector, RawInputModifiers>>(impl);
             }
 
             // the bindings read events with the Windows struct layout, Linux packs VREvent_t to 4 bytes so its data starts at 12
@@ -157,6 +192,8 @@ namespace BigWalkVRInstaller
             {
                 var size = (uint)Marshal.SizeOf<VREvent_t_Packed>();
                 while (_pollEvent(_overlay, _event, size)) HandleEvent();
+                // a close during an install or launch quits once it's done
+                if (_closing && !((MainWindow)_window).Busy) _window.Close();
                 if (!OpenVR.Overlay.IsOverlayVisible(_overlay)) return;
                 // each capture is a new bitmap in native memory, so free it now instead of in the finalizer
                 using (var frame = _window.CaptureRenderedFrame()) ShowFrame(frame);
@@ -171,11 +208,12 @@ namespace BigWalkVRInstaller
                 var point = new Point(x / Scale, y / Scale);
                 switch (type)
                 {
-                    case EVREventType.VREvent_MouseMove: _pointer = point; _window.MouseMove(point); break;
-                    case EVREventType.VREvent_MouseButtonDown: _window.MouseDown(point, MouseButton.Left); break;
-                    case EVREventType.VREvent_MouseButtonUp: _window.MouseUp(point, MouseButton.Left); break;
-                    case EVREventType.VREvent_FocusLeave: _window.MouseMove(new Point(-1, -1)); break;
-                    case EVREventType.VREvent_ScrollSmooth: _window.MouseWheel(_pointer, new Vector(x, y)); break;
+                    case EVREventType.VREvent_MouseMove: _pointer = point; _mouseMove(point, RawInputModifiers.None); break;
+                    case EVREventType.VREvent_MouseButtonDown: _mouseDown(point, MouseButton.Left, RawInputModifiers.None); break;
+                    case EVREventType.VREvent_MouseButtonUp: _mouseUp(point, MouseButton.Left, RawInputModifiers.None); break;
+                    case EVREventType.VREvent_FocusLeave: _mouseMove(new Point(-1, -1), RawInputModifiers.None); break;
+                    case EVREventType.VREvent_ScrollSmooth: _mouseWheel(_pointer, new Vector(x, y), RawInputModifiers.None); break;
+                    case EVREventType.VREvent_OverlayClosed: _closing = true; break;
                     case EVREventType.VREvent_Quit:
                         OpenVR.System.AcknowledgeQuit_Exiting();
                         ((IClassicDesktopStyleApplicationLifetime)Application.Current.ApplicationLifetime).Shutdown();
