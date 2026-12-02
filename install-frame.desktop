@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Install CircuitLord's VR Mod Installer
+Comment=Adds CircuitLord's VR Mod Installer to your Steam library
+Exec=bash -c "curl -fsSL https://raw.githubusercontent.com/CircuitLord/CircuitLordVRModInstaller/main/install-frame.sh | bash; read -rp 'Press Enter to close'"
+Icon=steamdeck-gaming-return
+Terminal=true
+Type=Application
+StartupNotify=false
