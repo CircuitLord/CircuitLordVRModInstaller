@@ -11,6 +11,5 @@ namespace BigWalkVRInstaller.Installers
         string DetectGamePath();
         void SetGamePath(string path);
         void Uninstall();
-        void Play();
     }
 }

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using Microsoft.Win32;
 
 namespace BigWalkVRInstaller
@@ -7,6 +8,9 @@ namespace BigWalkVRInstaller
     public static partial class Platform
     {
         public static ReleaseInfo InstallerRelease(Manifest manifest) => manifest.installer;
+
+        // the setup passes this when it replaced a 1.2.x portable exe
+        public static bool UpgradedFromPortable() => System.Environment.GetCommandLineArgs().Contains(PortableUpgradeArgument);
 
         // the setup waits for this process to exit, replaces the install and starts it again
         public static void ApplyUpdate(byte[] setup)

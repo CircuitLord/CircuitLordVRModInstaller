@@ -9,6 +9,9 @@ namespace BigWalkVRInstaller
     {
         public static ReleaseInfo InstallerRelease(Manifest manifest) => manifest.installerLinux;
 
+        // the frame never had the portable installer
+        public static bool UpgradedFromPortable() => false;
+
         // the running bundle reads from its file, so a shell swaps it after exit and restarts with the same arguments
         public static void ApplyUpdate(byte[] binary)
         {

@@ -33,18 +33,20 @@ namespace BigWalkVRInstaller
             {
                 WaitForExit(int.Parse(args[1]));
                 Install();
+                Process.Start(Platform.InstalledExe);
+                return;
             }
-            else if (InstalledVersion() != Version)
+            // an old setup left in downloads only opens the app, which may have updated itself since
+            if (InstalledVersion() == null || InstalledVersion() < new Version(Version))
             {
                 Install();
                 CreateShortcuts();
             }
-            Process.Start(Platform.InstalledExe);
-            DeleteOldExe();
+            Process.Start(Platform.InstalledExe, DeleteOldExe() ? Platform.PortableUpgradeArgument : "");
         }
 
-        static string InstalledVersion() => File.Exists(Platform.InstalledExe)
-            ? new Version(FileVersionInfo.GetVersionInfo(Platform.InstalledExe).FileVersion).ToString(3)
+        static Version InstalledVersion() => File.Exists(Platform.InstalledExe)
+            ? new Version(new Version(FileVersionInfo.GetVersionInfo(Platform.InstalledExe).FileVersion).ToString(3))
             : null;
 
         static void WaitForExit(int processId)
@@ -100,14 +102,16 @@ namespace BigWalkVRInstaller
         }
 
         // the portable installer (1.2.16 and older) updates by renaming itself to .old.exe and starting this setup in its place
-        static void DeleteOldExe()
+        static bool DeleteOldExe()
         {
             var old = Path.ChangeExtension(Assembly.GetExecutingAssembly().Location, null) + ".old.exe";
+            var found = File.Exists(old);
             for (var attempt = 0; File.Exists(old); attempt++)
             {
                 try { File.Delete(old); }
                 catch (Exception) when (attempt < 20) { Thread.Sleep(500); } // still exiting
             }
+            return found;
         }
     }
 }

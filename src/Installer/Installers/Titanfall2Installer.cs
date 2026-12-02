@@ -309,7 +309,8 @@ namespace BigWalkVRInstaller.Installers
         // mods drop these beside the game to replace DirectX, which takes Present away from VR rendering
         static readonly string[] DirectXReplacements = { "dxgi.dll", "d3d11.dll" };
 
-        public void Play()
+        // returns the crash monitor, which exits early if the game fails to start
+        public Process Play()
         {
             var profile = Path.Combine(GamePath, ProfileName);
             using (var log = new StreamWriter(Path.Combine(profile, "launcher.txt")) { AutoFlush = true })
@@ -328,8 +329,9 @@ namespace BigWalkVRInstaller.Installers
                         .Where(File.Exists).ToArray();
                     if (replacements.Length > 0)
                         throw new Exception("Another mod replaced DirectX files, which breaks VR rendering. Remove these files and launch again:\n" + string.Join("\n", replacements));
-                    using (var monitor = Platform.LaunchTitanfall2(GamePath))
-                        log.WriteLine("monitor_started pid=" + monitor.Id);
+                    var monitor = Platform.LaunchTitanfall2(GamePath);
+                    log.WriteLine("monitor_started pid=" + monitor.Id);
+                    return monitor;
                 }
                 catch (Exception error)
                 {

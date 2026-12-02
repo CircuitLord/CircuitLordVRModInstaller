@@ -143,8 +143,15 @@ namespace BigWalkVRInstaller
 
         public static Process LaunchTitanfall2(string gamePath) => Process.Start(Titanfall2Installer.CreateLaunchInfo(gamePath));
 
-        public static bool IsTitanfall2Running() =>
-            Process.GetProcessesByName("Titanfall2").Any() || Process.GetProcessesByName("Titanfall2VRLauncher").Any();
+        public static bool IsTitanfall2Running() => Titanfall2Processes().Any();
+
+        // the launcher process starts long before the game opens its window
+        public static bool HasTitanfall2Window() => Titanfall2Processes().Any(process => process.MainWindowHandle != IntPtr.Zero);
+
+        static Process[] Titanfall2Processes() =>
+            Process.GetProcessesByName("Titanfall2").Concat(Process.GetProcessesByName("Titanfall2VRLauncher")).ToArray();
+
+        public const string Titanfall2LaunchHint = "Make sure your OpenXR runtime (SteamVR, Virtual Desktop, Meta Link) is connected and running.";
 
         static string SteamRoot()
         {

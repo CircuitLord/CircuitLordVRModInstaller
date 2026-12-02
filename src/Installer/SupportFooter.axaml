@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="BigWalkVRInstaller.SupportFooter">
+             x:Class="BigWalkVRInstaller.SupportFooter" ClipToBounds="False">
     <StackPanel HorizontalAlignment="Center">
         <!-- padding keeps the synthetic italic of Linux's Inter from clipping the last letter -->
         <TextBlock Text="Made for the love of VR by CircuitLord" FontSize="11.5" FontStyle="Italic" Padding="2,0"

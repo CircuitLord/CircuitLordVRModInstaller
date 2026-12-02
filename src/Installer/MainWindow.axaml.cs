@@ -93,6 +93,9 @@ namespace BigWalkVRInstaller
             Status("Choose a game to continue");
             // news hints on the game cards need the manifest
             await Refresh();
+            if (Platform.UpgradedFromPortable())
+                await Confirm("Installer updated to v2.0", "The installer is now a full app and can be launched from the Windows app list. You no longer need the portable exe file. Enjoy!",
+                    "Okay", danger: false, cancelLabel: null);
         }
 
         void UpdateGameCards()
@@ -686,8 +689,6 @@ namespace BigWalkVRInstaller
             Launch(() => _bigWalk.PlayNonVr(), "Launching Big Walk in Non-VR mode", "");
         }
 
-        static readonly TimeSpan LaunchTimeout = TimeSpan.FromMinutes(2);
-
         async void Launch_Click(object sender, RoutedEventArgs e)
         {
             PulseLaunch(false);
@@ -704,15 +705,16 @@ namespace BigWalkVRInstaller
                     }
                     if (!await ConfirmLaunchPermissions(Platform.ElevatedApps())) return;
                     await EnsureTitanfallFolderAccess();
-                    OpenLaunchModal("Launching Titanfall 2 VR...", "If the EA app opens, make sure you're signed in.", stoppable: false);
+                    OpenLaunchModal("Launching Titanfall 2 VR...", Platform.Titanfall2LaunchHint, stoppable: false);
                     Status(Platform.EaSignInStep ? "Checking headset resolution..." : "Starting the EA app. Sign in if it asks, then Titanfall 2 starts.");
-                    await Task.Run(() => _titanfall.Play());
-                    Status("Starting Titanfall 2 VR...");
-                    var deadline = DateTime.Now + LaunchTimeout;
-                    while (!Platform.IsTitanfall2Running())
+                    using (var monitor = await Task.Run(() => _titanfall.Play()))
                     {
-                        if (DateTime.Now > deadline) throw new Exception("Titanfall 2 didn't start. Create a crash report and share it on Discord.");
-                        await Task.Delay(1000);
+                        Status("Starting Titanfall 2 VR...");
+                        while (!Platform.HasTitanfall2Window())
+                        {
+                            if (monitor.HasExited) throw new Exception("Titanfall 2 didn't start. Create a crash report and share it on Discord.");
+                            await Task.Delay(500);
+                        }
                     }
                     Status("Titanfall 2 VR is running");
                 }
@@ -1140,6 +1142,7 @@ namespace BigWalkVRInstaller
             ConfirmText.Text = text;
             ConfirmOk.Content = okLabel;
             ConfirmCancel.Content = cancelLabel;
+            ConfirmCancel.IsVisible = cancelLabel != null;
             ConfirmOk.Theme = App.Resource<ControlTheme>(danger ? "Danger" : "Primary");
             ConfirmOverlay.IsVisible = true;
             _confirm = new TaskCompletionSource<bool>();

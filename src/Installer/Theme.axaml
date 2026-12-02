@@ -86,6 +86,8 @@
         <Setter Property="Padding" Value="14,6" />
         <Setter Property="CornerRadius" Value="6" />
         <Setter Property="Cursor" Value="Hand" />
+        <!-- avalonia buttons clip by default, which cuts off glows, rings and the hover lift -->
+        <Setter Property="ClipToBounds" Value="False" />
         <Setter Property="FocusAdorner" Value="{StaticResource KeyboardFocus}" />
         <Setter Property="Template">
             <ControlTemplate>

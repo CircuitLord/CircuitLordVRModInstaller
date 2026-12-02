@@ -81,6 +81,11 @@ namespace BigWalkVRInstaller
             return script;
         }
 
+        // play_vr.sh returns once the game started
+        public static bool HasTitanfall2Window() => IsTitanfall2Running();
+
+        public const string Titanfall2LaunchHint = "If the EA app opens, make sure you're signed in.";
+
         // wine processes keep their windows path in the command line
         public static bool IsTitanfall2Running() =>
             FindProcess(command => command.Contains("\\Titanfall2VRLauncher.exe") || command.Contains("\\Titanfall2.exe")) != 0;

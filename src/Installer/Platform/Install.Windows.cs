@@ -10,6 +10,7 @@ namespace BigWalkVRInstaller
         public const string AppName = "CircuitLord's VR Mod Installer";
         public const string UpdateArgument = "--update";
         public const string UninstallArgument = "--uninstall";
+        public const string PortableUpgradeArgument = "--upgraded-from-portable";
         public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\CircuitLordVRModInstaller";
 
         public static string InstallDir { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "CircuitLordVRModInstaller");
