@@ -2,10 +2,16 @@
   "schemaVersion": 4,
   "name": "Big Walk Mods",
   "installer": {
-    "version": "1.2.16",
-    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v1.2.16/CircuitLordVRModInstaller.exe",
-    "sha256": "c7d6259dbd8be75d36d8ca78e30db9d49b49a248203e6f49b657dec58e2df281",
-    "commit": "89cc8c59af5c75de0fefee101c8db9261ed7fc46"
+    "version": "2.0.0",
+    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.0.0/CircuitLordVRModInstaller.exe",
+    "sha256": "735e690ab0ba8fe7d9e7177318ab0dbc81fa3d3ce390355a752f6074bded53e2",
+    "commit": "8a99dd9cd8bbb158eca3213441a441811a25c0bd"
+  },
+  "installerLinux": {
+    "version": "2.0.0",
+    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.0.0/CircuitLordVRModInstaller-linux-arm64",
+    "sha256": "2ca6421d1748234e1dddfe2516c7ca0b938b5a09db9a5c0138e319b17104b4fd",
+    "commit": "8a99dd9cd8bbb158eca3213441a441811a25c0bd"
   },
   "bepinex": {
     "version": "6.0.755",
