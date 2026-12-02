@@ -2,16 +2,16 @@
   "schemaVersion": 4,
   "name": "Big Walk Mods",
   "installer": {
-    "version": "2.0.3",
-    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.0.3/CircuitLordVRModInstaller.exe",
-    "sha256": "6b40d292e476526be92d9f69d17d6d87a8022f1fb1c9898704199260b85f5197",
-    "commit": "331f636bb3f7579e97ac0034e527d4b2ce1bd27c"
+    "version": "2.0.4",
+    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.0.4/CircuitLordVRModInstaller.exe",
+    "sha256": "e1bbbcd054a7f0a669d062d4652b547187301a8d03c4733b41399fb181d5f745",
+    "commit": "48566982e1372a53003bc9324afd8ae6571538b9"
   },
   "installerLinux": {
-    "version": "2.0.3",
-    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.0.3/CircuitLordVRModInstaller-linux-arm64",
-    "sha256": "d1fbdd10c32dafe81827dd0138bb19778e42fb039631f4021fbd4c7aec7ae219",
-    "commit": "331f636bb3f7579e97ac0034e527d4b2ce1bd27c"
+    "version": "2.0.4",
+    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.0.4/CircuitLordVRModInstaller-linux-arm64",
+    "sha256": "2fde6867ea9604046a4b5c4ad2d69e3e2cde266800d1fbd48e89e00797d76780",
+    "commit": "48566982e1372a53003bc9324afd8ae6571538b9"
   },
   "bepinex": {
     "version": "6.0.755",
