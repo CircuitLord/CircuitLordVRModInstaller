@@ -17,11 +17,11 @@
       "id": "BigWalkVR",
       "name": "Big Walk VR",
       "author": "CircuitLord",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "description": "Full multiplayer-compatible SteamVR support for Big Walk.",
-      "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/BigWalkVR-1.2.2.zip",
-      "sha256": "526ea9651b434174d0782317488a9d955c3cab14ea3d8e27a05606f2977f99b2",
-      "size": 20136932,
+      "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/BigWalkVR-1.2.3.zip",
+      "sha256": "d74ebb0f85d7e0dc7f53a89d74359dbb4cc36ba785c1a66b942e0ebd38df6ee2",
+      "size": 20674987,
       "core": true,
       "preserve": [
         "BepInEx\\plugins\\BigWalkVR\\BigWalkVR.ItemOffsets.json"
