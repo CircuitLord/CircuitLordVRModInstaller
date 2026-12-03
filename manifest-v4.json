@@ -128,9 +128,9 @@
     "name": "Titanfall 2 VR",
     "author": "CircuitLord",
     "description": "OpenXR campaign VR support for Titanfall 2.",
-    "version": "1.0.41",
-    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/Titanfall2VR-1.0.41.zip",
-    "sha256": "799068fec29093be3234ffb042a1b5ade063d2bc5845e7b9cc1679e30bc5b865",
-    "size": 87201211
+    "version": "1.0.42",
+    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/Titanfall2VR-1.0.42.zip",
+    "sha256": "cd4c99a4e3a10ff644c0564983cdf2d1ad327541d41dc93f37bb3115b5076e35",
+    "size": 87202944
   }
 }
