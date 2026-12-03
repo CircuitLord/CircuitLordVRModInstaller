@@ -51,17 +51,17 @@ Launching Big Walk normally through Steam stays non-VR while showing VR players'
 
 ## Building from source
 
-Needs the .NET Framework 4.8 SDK.
+Needs the .NET 10 SDK and PowerShell 7.
 
 ```
-dotnet build src/Installer -c Release
+pwsh repotools/build-installer.ps1
 ```
 
-Output is a single `src/Installer/bin/Release/net48/CircuitLordVRModInstaller.exe` using only .NET Framework assemblies.
+Output is the Windows setup `dist/CircuitLordVRModInstaller.exe` and the Steam Frame binary `dist/CircuitLordVRModInstaller-linux-arm64`.
 
 ## How it works
 
-`manifest-v3.json` lists the installer version and each mod release with its download URL and SHA-256 hash. The app compares it against what is installed and shows Install or Update. Older manifests stay frozen so older installers can still update themselves.
+`manifest-v4.json` lists the installer version and each mod release with its download URL and SHA-256 hash. The app compares it against what is installed and shows Install or Update. Older manifests stay frozen so older installers can still update themselves.
 
 Each mod entry can declare:
 
