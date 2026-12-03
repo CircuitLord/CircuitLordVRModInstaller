@@ -448,6 +448,7 @@ namespace BigWalkVRInstaller
                 {
                     Status($"{mod.Name} removed. {VerifyGameFiles}");
                     await Refresh();
+                    await ShowVerifyGameFiles();
                     return;
                 }
                 Status($"{mod.Name} removed");
@@ -494,15 +495,18 @@ namespace BigWalkVRInstaller
             if (!Ready()) return;
             if (!await Confirm("Restore vanilla Big Walk", "Permanently removes every installed mod, BepInEx, and MelonLoader.", "Restore vanilla")) return;
 
+            var verify = false;
             try
             {
-                Status(_bigWalk.RestoreVanilla() ? $"Mods removed. {VerifyGameFiles}" : "Big Walk is back to vanilla");
+                verify = _bigWalk.RestoreVanilla();
+                Status(verify ? $"Mods removed. {VerifyGameFiles}" : "Big Walk is back to vanilla");
             }
             catch (Exception ex)
             {
                 Status($"Restore failed: {ex.Message}", true);
             }
             await Refresh();
+            if (verify) await ShowVerifyGameFiles();
         }
 
         async void InstallBepInEx_Click(object sender, RoutedEventArgs e)
@@ -707,6 +711,8 @@ namespace BigWalkVRInstaller
         }
 
         const string VerifyGameFiles = "Verify Big Walk's game files in Steam before playing.";
+
+        Task ShowVerifyGameFiles() => Confirm("Verify game files", "Big Walk VR unpacked the game's data. In Steam, right click Big Walk, then Properties > Installed Files > Verify integrity of game files before playing.", "OK", danger: false, cancelLabel: null);
 
         // game updates and verification restore data.unity3d
         async Task<bool> PatchTexturesBeforeLaunch()
