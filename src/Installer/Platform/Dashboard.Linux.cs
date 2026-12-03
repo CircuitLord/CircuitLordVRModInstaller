@@ -83,6 +83,19 @@ namespace BigWalkVRInstaller
             return true;
         }
 
+        // install-frame.sh's layout, game and mod files stay, steam removes its library entry with Remove non-Steam game
+        public static void UninstallApp()
+        {
+            var data = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var installDir = Path.Combine(data, "CircuitLordVRModInstaller") + Path.DirectorySeparatorChar;
+            if (AppContext.BaseDirectory != installDir) throw new InvalidOperationException("only the installed app uninstalls itself, this one runs from " + AppContext.BaseDirectory);
+            Check(OpenVR.Applications.RemoveApplicationManifest(Path.Combine(installDir, "dashboard.vrmanifest")));
+            File.Delete(Path.Combine(data, "applications", "circuitlord-vr-mod-installer.desktop"));
+            var script = "while kill -0 \"$1\" 2> /dev/null; do sleep 0.2; done; rm -rf \"$2\"";
+            System.Diagnostics.Process.Start("/bin/sh", new[] { "-c", script, "sh", Environment.ProcessId.ToString(), installDir });
+            ((IClassicDesktopStyleApplicationLifetime)Application.Current.ApplicationLifetime).Shutdown();
+        }
+
         const int ShowSignal = 10; // SIGUSR1
         [DllImport("libc")] static extern int kill(int pid, int signal);
         [DllImport("libc")] static extern int setenv(string name, string value, int overwrite);

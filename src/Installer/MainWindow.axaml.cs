@@ -66,6 +66,7 @@ namespace BigWalkVRInstaller
             VersionText.Text = "v" + SelfUpdater.CurrentVersion;
             // the dashboard has no window to minimize and no file pickers, and the overlay keeps running so the library entry opens it at once
             MinimizeButton.IsVisible = CloseButton.IsVisible = TitanfallFolderButtons.IsVisible = !Platform.InDashboard;
+            UninstallAppButton.IsVisible = Platform.InDashboard;
             // the Frame's launch opens the EA app's sign in itself
             TitanfallEaCard.IsVisible = Platform.EaSignInStep;
             TitanfallModCard.Step = Platform.EaSignInStep ? 3 : 2;
@@ -1040,6 +1041,12 @@ namespace BigWalkVRInstaller
         });
 
         void OpenDiscord_Click(object sender, RoutedEventArgs e) => Open(() => Platform.OpenUrl(DiscordUrl));
+        async void UninstallApp_Click(object sender, RoutedEventArgs e)
+        {
+            if (!await Confirm("Uninstall CircuitLord's VR Mod Installer?", "Installed mods stay in your games. Afterwards, remove it from your Steam library with Manage > Remove non-Steam game.", "Uninstall")) return;
+            Platform.UninstallApp();
+        }
+
         async void OpenSupport_Click(object sender, RoutedEventArgs e)
         {
             // let the confetti show before the browser takes focus

@@ -21,6 +21,8 @@ namespace BigWalkVRInstaller
                 Process.Start(path, $"{UpdateArgument} {current.Id}");
         }
 
+        public static void UninstallApp() => throw new System.InvalidOperationException("windows uninstalls from its app list");
+
         // game and mod files stay, the install folder goes once this process exits
         public static bool RunUninstall(string[] args)
         {

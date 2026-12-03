@@ -206,6 +206,9 @@
                     </Button>
                 </StackPanel>
                 <local:SupportFooter Grid.Row="2" Margin="0,16,0,18" Click="OpenSupport_Click" />
+                <!-- windows uninstalls from its app list -->
+                <Button x:Name="UninstallAppButton" Grid.Row="2" Theme="{StaticResource Ghost}" Content="Uninstall installer" FontSize="11.5" Padding="12,7"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,18" Click="UninstallApp_Click" />
             </Grid>
         </ScrollViewer>
 
