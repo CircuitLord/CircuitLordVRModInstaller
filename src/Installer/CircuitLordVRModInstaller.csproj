@@ -10,7 +10,7 @@
     <AssemblyTitle>CircuitLord's VR Mod Installer</AssemblyTitle>
     <Product>CircuitLord's VR Mod Installer</Product>
     <RootNamespace>BigWalkVRInstaller</RootNamespace>
-    <Version>2.0.6</Version>
+    <Version>2.0.7</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>

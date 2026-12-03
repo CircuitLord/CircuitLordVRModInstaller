@@ -14,6 +14,10 @@ $ErrorActionPreference = "Stop"
 if (!$NoPush -and (Read-Native git @("-C", $PublicDir, "status", "--porcelain"))) {
     throw "commit the installer repo before publishing"
 }
+# installers read the manifests from main
+if (!$NoPush -and (Read-Native git @("-C", $PublicDir, "branch", "--show-current")) -ne "main") {
+    throw "publish from the installer repo's main branch"
+}
 
 $packageScriptPath = (Resolve-Path $PackageScript).Path
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null

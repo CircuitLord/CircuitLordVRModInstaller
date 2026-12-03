@@ -373,6 +373,7 @@ namespace InstallerValidation
                 + "{\"id\":\"multiplayer\",\"version\":\"1.2.0-mp.1\",\"url\":\"mp.zip\"},"
                 + "{\"id\":\"stale\",\"version\":\"1.0.0\",\"url\":\"stale.zip\"}]}],"
                 + "\"titanfall2vr\":{\"id\":\"Titanfall2VR\",\"version\":\"1.0.0\"},"
+                + "\"titanfall2vrFrame\":{\"id\":\"Titanfall2VR\",\"version\":\"1.0.39\"},"
                 + "\"titanfall2addons\":[{\"id\":\"Addon\",\"version\":\"1.0.0\",\"repository\":\"https://example.com/addon\"}]}");
             var mod = manifest.mods[0];
             var addon = new ModEntry { Available = manifest.titanfall2addons[0], Remote = manifest.titanfall2addons[0].SelectRelease(null) };
@@ -384,6 +385,7 @@ namespace InstallerValidation
             Assert(release.version == "1.2.0-mp.1" && release.url == "mp.zip" && release.id == "BigWalkVR", "channel release was not selected");
             Assert(mod.SelectRelease(mod.FindChannel(null)) == mod && mod.FindChannel("stale") == null, "stable or stale channel selected a channel");
             Assert(manifest.titanfall2vr.AvailableChannels.Count == 0, "manifest without channels offered one");
+            Assert(manifest.Titanfall2Package(false).version == "1.0.0" && manifest.Titanfall2Package(true).version == "1.0.39", "PCVR and Steam Frame packages were mixed up");
         }
 
         // Windows updates through the setup in installer, installerLinux is the Steam Frame binary

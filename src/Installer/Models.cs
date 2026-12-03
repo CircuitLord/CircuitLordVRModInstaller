@@ -31,9 +31,13 @@ namespace BigWalkVRInstaller
         public ReleaseInfo installerLinux;
         public ReleaseInfo bepinex;
         public ManifestMod titanfall2vr;
+        // the Steam Frame's own Titanfall 2 VR releases, PCVR stays on titanfall2vr
+        public ManifestMod titanfall2vrFrame;
         // third party packages unpacked into the TF2VR profile, each release reviewed before listing
         public List<ManifestMod> titanfall2addons;
         public List<ManifestMod> mods = new List<ManifestMod>();
+
+        public ManifestMod Titanfall2Package(bool frame) => frame ? titanfall2vrFrame : titanfall2vr;
     }
 
     public class ReleaseInfo

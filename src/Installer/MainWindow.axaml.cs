@@ -217,6 +217,7 @@ namespace BigWalkVRInstaller
             try
             {
                 var manifest = await RepoClient.FetchManifest(AppSettings.ManifestUrl);
+                var titanfall = manifest.Titanfall2Package(Platform.InstallsFrameLauncher);
                 // channels removed from the manifest fall back to stable
                 var settingsChanged = false;
                 if (_settings.BigWalkChannel != null && manifest.mods.All(mod => mod.FindChannel(_settings.BigWalkChannel) == null))
@@ -224,13 +225,13 @@ namespace BigWalkVRInstaller
                     _settings.BigWalkChannel = null;
                     settingsChanged = true;
                 }
-                if (_settings.Titanfall2Channel != null && manifest.titanfall2vr?.FindChannel(_settings.Titanfall2Channel) == null)
+                if (_settings.Titanfall2Channel != null && titanfall?.FindChannel(_settings.Titanfall2Channel) == null)
                 {
                     _settings.Titanfall2Channel = null;
                     settingsChanged = true;
                 }
                 _bigWalkNews = LoadNews(manifest.mods.Single(mod => mod.core), _bigWalk.InstalledVersion, ref _settings.BigWalkSeenNews, ref settingsChanged);
-                _titanfallNews = LoadNews(manifest.titanfall2vr, _titanfall.InstalledVersion, ref _settings.Titanfall2SeenNews, ref settingsChanged);
+                _titanfallNews = LoadNews(titanfall, _titanfall.InstalledVersion, ref _settings.Titanfall2SeenNews, ref settingsChanged);
                 if (settingsChanged) _settings.Save();
 
                 ModEntry Entry(ManifestMod available, ModChannel channel) => previous.TryGetValue(available.id, out var live) && live.Busy
@@ -239,7 +240,7 @@ namespace BigWalkVRInstaller
                 foreach (var available in manifest.mods) _mods.Add(Entry(available, available.FindChannel(_settings.BigWalkChannel)));
                 foreach (var available in manifest.titanfall2addons) _titanfallAddons.Add(Entry(available, null));
                 _bepInExSource = manifest.bepinex;
-                _titanfallAvailable = manifest.titanfall2vr;
+                _titanfallAvailable = titanfall;
                 _titanfallChannel = _titanfallAvailable?.FindChannel(_settings.Titanfall2Channel);
                 _titanfallRelease = _titanfallAvailable?.SelectRelease(_titanfallChannel);
                 _selfUpdate = SelfUpdater.AvailableUpdate(manifest);
