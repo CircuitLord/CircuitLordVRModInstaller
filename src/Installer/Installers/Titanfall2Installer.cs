@@ -71,9 +71,10 @@ namespace BigWalkVRInstaller.Installers
             _settings.Save();
         }
 
+        // any other version updates, which also moves PCVR installs of Steam Frame builds back to the PCVR release
         public bool CanUpdate(ManifestMod modRelease, string channel) => IsInstalled && !Record.custom &&
             (Record.channel != channel
-             || VersionUtil.IsNewer(modRelease.version, Record.version)
+             || modRelease.version != Record.version
              || !string.Equals(Record.northstarVersion, NorthstarVersion, StringComparison.OrdinalIgnoreCase));
 
         // building game assets takes most of the install, extracting files the rest

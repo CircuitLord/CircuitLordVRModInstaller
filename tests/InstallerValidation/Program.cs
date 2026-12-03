@@ -511,8 +511,14 @@ namespace InstallerValidation
                 Assert((string)ToolTip.GetTip(launch) == "Launch Titanfall 2 VR", "launch tooltip required an update");
                 Assert(card.Done, "pending update marked installation incomplete");
             }
+            // PCVR installs of newer Steam Frame builds switch back to the manifest's release
+            typeof(MainWindow).GetField("_titanfallRelease", flags).SetValue(window, new ManifestMod { version = "0.0.1" });
+            typeof(MainWindow).GetField("_titanfallChannel", flags).SetValue(window, null);
+            typeof(MainWindow).GetMethod("RefreshTitanfallState", flags).Invoke(window, null);
+            var olderCard = window.FindControl<ModStepCard>("TitanfallModCard");
+            Assert(olderCard.State == InstallState.Update && olderCard.Label == "Switch to v0.0.1", "older manifest release was not offered: " + olderCard.Label);
             window.Close();
-            Console.WriteLine("validated optional Titanfall updates and launch availability");
+            Console.WriteLine("validated optional Titanfall updates, switching back to older releases, and launch availability");
         }
 
         static void ValidateCustomInstall(string root, Titanfall2Installer installer)

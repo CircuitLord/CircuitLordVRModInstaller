@@ -354,11 +354,14 @@ namespace BigWalkVRInstaller
             TitanfallModCard.State = !installed ? InstallState.Install : update ? InstallState.Update : InstallState.Installed;
             TitanfallModCard.ChannelTag = installed && _titanfall.Record.custom ? null : _titanfallChannel?.id.ToUpperInvariant();
             var channelMismatch = installed && _titanfallRelease != null && _titanfall.Record.channel != _titanfallChannel?.id;
+            var older = update && VersionUtil.IsNewer(_titanfall.Record.version, _titanfallRelease.version);
             TitanfallModCard.Label = channelMismatch
                 ? $"Switch to {_titanfallChannel?.id ?? "stable"} v{_titanfallRelease.version}"
-                : update
-                    ? $"Update to v{_titanfallRelease.version}"
-                    : $"Install{(_titanfallRelease == null ? "" : $" v{_titanfallRelease.version}")}";
+                : older
+                    ? $"Switch to v{_titanfallRelease.version}"
+                    : update
+                        ? $"Update to v{_titanfallRelease.version}"
+                        : $"Install{(_titanfallRelease == null ? "" : $" v{_titanfallRelease.version}")}";
             TitanfallModCard.ActionEnabled = hasGame && _titanfallRelease != null;
             foreach (var addon in _titanfallAddons)
                 addon.InstalledVersion = hasGame ? OwnedFileStore.Read(_titanfall.GamePath, addon.Id)?.version : null;
