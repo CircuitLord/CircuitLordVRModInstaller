@@ -216,7 +216,7 @@ namespace InstallerValidation
                 }
 
                 ValidateCrashCaptureReport(root, profile);
-                Assert(Platform.CrashEvents("Big Walk.exe") != null, "windows crash event query failed");
+                ValidateBigWalkCrashReport(root);
 
                 installer.Uninstall();
                 Assert(!File.Exists(Path.Combine(root, "Titanfall2VRLauncher.exe")), "renamed launcher survived uninstall");
@@ -634,6 +634,38 @@ namespace InstallerValidation
             Assert(!overlay.IsVisible, "saves modal did not close");
             Assert(window.FindControl<Grid>("InstallerView").IsEnabled, "closing saves modal left launch controls disabled");
             window.Close();
+        }
+
+        static void ValidateBigWalkCrashReport(string root)
+        {
+            var game = Path.Combine(root, "BigWalk");
+            var crashes = Path.Combine(game, "BepInEx", "crashes");
+            var crashed = Path.Combine(crashes, "20261202T010000000Z-11");
+            Directory.CreateDirectory(Path.Combine(crashed, "exception"));
+            File.WriteAllText(Path.Combine(game, "BepInEx", "LogOutput.log"), "live log");
+            File.WriteAllText(Path.Combine(crashed, "incident.txt"), "exception");
+            File.WriteAllText(Path.Combine(crashed, "session.json"), "{}");
+            File.WriteAllText(Path.Combine(crashed, "exception", "stacks.txt"), "UnityPlayer.dll+0x11");
+            File.WriteAllText(Path.Combine(crashed, "exception", "LogOutput.log"), "crashed log");
+            File.WriteAllText(Path.Combine(crashed, "exception", "process.dmp"), "captured-memory");
+            var killed = Path.Combine(crashes, "20261202T020000000Z-12");
+            Directory.CreateDirectory(Path.Combine(killed, "termination"));
+            File.WriteAllText(Path.Combine(killed, "monitor.txt"), "process_exit code=4294967295");
+            File.WriteAllText(Path.Combine(killed, "termination", "LogOutput.log"), "killed log");
+            var report = CrashReportService.Create(game, root);
+            using (var archive = ZipFile.OpenRead(report))
+            {
+                using (var reader = new StreamReader(archive.GetEntry("Capture/exception/stacks.txt").Open()))
+                    Assert(reader.ReadToEnd() == "UnityPlayer.dll+0x11", "Big Walk crash stacks missing");
+                using (var reader = new StreamReader(archive.GetEntry("Capture/exception/LogOutput.log").Open()))
+                    Assert(reader.ReadToEnd() == "crashed log", "Big Walk log at crash missing");
+                using (var reader = new StreamReader(archive.GetEntry("LatestSession/termination/LogOutput.log").Open()))
+                    Assert(reader.ReadToEnd() == "killed log", "latest Big Walk session missing");
+                Assert(archive.GetEntry("BepInEx-LogOutput.log") != null, "live Big Walk log missing");
+                Assert(archive.GetEntry("WindowsCrashEvents.txt") != null, "windows crash events missing");
+                Assert(!archive.Entries.Any(entry => entry.Name.StartsWith("process.")), "Big Walk memory dump was packaged");
+            }
+            Console.WriteLine("validated Big Walk crash monitor reports");
         }
 
         static void ValidateCrashCaptureReport(string root, string profile)

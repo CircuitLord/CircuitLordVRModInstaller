@@ -27,7 +27,7 @@ namespace BigWalkVRInstaller.Services
 
     public static class CrashReportService
     {
-        public static string Create(string gamePath)
+        public static string Create(string gamePath, string outputDirectory = null)
         {
             var logs = new Dictionary<string, string>
             {
@@ -44,9 +44,15 @@ namespace BigWalkVRInstaller.Services
                 foreach (var name in new[] { "error.log", "Player.log" })
                     logs["UnityCrash/" + name] = Path.Combine(crash.FullName, name);
 
+            var sessions = Sessions(Path.Combine(gamePath, "BepInEx", "crashes"));
+            var session = NewestIncident(sessions);
+            if (session != null) AddSessionFiles(logs, session, "Capture");
+            var latest = sessions.FirstOrDefault();
+            if (latest != null) AddSessionFiles(logs, latest, "LatestSession");
+
             if (!logs.Any(log => File.Exists(log.Value))) throw new Exception("No Big Walk log files were found.");
             var crashEvents = Platform.CrashEvents("Big Walk.exe");
-            var reportPath = ReportPath(Platform.CrashReportDirectory(), "BigWalkVR");
+            var reportPath = ReportPath(outputDirectory ?? Platform.CrashReportDirectory(), "BigWalkVR");
             using (var stream = File.Create(reportPath))
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
             {
@@ -66,10 +72,8 @@ namespace BigWalkVRInstaller.Services
         {
             var profile = Path.Combine(gamePath, "TF2VR");
             var files = new Dictionary<string, string>();
-            var captures = Path.Combine(profile, "crashes");
-            var sessions = Directory.Exists(captures) ? new DirectoryInfo(captures).GetDirectories() : Array.Empty<DirectoryInfo>();
-            var session = sessions.Where(candidate => File.Exists(Path.Combine(candidate.FullName, "incident.txt")))
-                .OrderByDescending(candidate => candidate.Name, StringComparer.Ordinal).FirstOrDefault();
+            var sessions = Sessions(Path.Combine(profile, "crashes"));
+            var session = NewestIncident(sessions);
             string capturedHash = null;
             if (session != null)
             {
@@ -84,7 +88,7 @@ namespace BigWalkVRInstaller.Services
                 var path = Path.Combine(data, name);
                 if (File.Exists(path)) files["Titanfall2VR/" + name] = path;
             }
-            var latest = sessions.OrderByDescending(candidate => candidate.Name, StringComparer.Ordinal).FirstOrDefault();
+            var latest = sessions.FirstOrDefault();
             if (latest != null) AddSessionFiles(files, latest, "LatestSession");
             var launcherLog = Path.Combine(profile, "launcher.txt");
             if (File.Exists(launcherLog)) files["Launcher/launcher.txt"] = launcherLog;
@@ -125,9 +129,16 @@ namespace BigWalkVRInstaller.Services
 
         static string ReportPath(string directory, string name) => Path.Combine(directory, $"{name}-CrashReport-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
 
+        // crash monitor sessions, newest first by their timestamp names
+        static DirectoryInfo[] Sessions(string directory) => Directory.Exists(directory)
+            ? new DirectoryInfo(directory).GetDirectories().OrderByDescending(candidate => candidate.Name, StringComparer.Ordinal).ToArray()
+            : Array.Empty<DirectoryInfo>();
+
+        static DirectoryInfo NewestIncident(DirectoryInfo[] sessions) => sessions.FirstOrDefault(candidate => File.Exists(Path.Combine(candidate.FullName, "incident.txt")));
+
         static void AddSessionFiles(IDictionary<string, string> files, DirectoryInfo session, string entryDirectory)
         {
-            var names = new HashSet<string> { "session.json", "monitor.txt", "incident.txt", "capture.txt", "stacks.txt", "stderr.txt", "diagnostics.txt", "exceptions.txt", "launcher.txt", "memory.txt", "engine.txt", "events.txt", "runtime.txt", "frames.csv", "northstar.txt" };
+            var names = new HashSet<string> { "session.json", "monitor.txt", "incident.txt", "capture.txt", "stacks.txt", "stderr.txt", "diagnostics.txt", "exceptions.txt", "launcher.txt", "memory.txt", "engine.txt", "events.txt", "runtime.txt", "frames.csv", "northstar.txt", "LogOutput.log", "Player.log" };
             foreach (var file in session.EnumerateFiles("*", SearchOption.AllDirectories).Where(file => names.Contains(file.Name)))
                 files[entryDirectory + "/" + file.FullName.Substring(session.FullName.Length + 1).Replace('\\', '/')] = file.FullName;
         }
