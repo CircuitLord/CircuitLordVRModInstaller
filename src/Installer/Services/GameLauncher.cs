@@ -1,5 +1,4 @@
-﻿using System;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Linq;
 
@@ -27,7 +26,7 @@ namespace BigWalkVRInstaller.Services
         // steam has to own the launch so the game gets its app context
         static void Launch(string gamePath, string arguments)
         {
-            var steam = GameLocator.SteamExePath();
+            var steam = Platform.SteamExePath();
             if (steam != null)
             {
                 Process.Start(steam, $"-applaunch {GameLocator.AppId} {arguments}");
@@ -40,15 +39,5 @@ namespace BigWalkVRInstaller.Services
                 WorkingDirectory = gamePath,
             });
         }
-
-        public static void OpenFolder(string path)
-        {
-            if (!Directory.Exists(path)) throw new Exception($"folder not found: {path}");
-            Process.Start("explorer.exe", $"\"{path}\"");
-        }
-
-        public static void SelectFile(string path) => Process.Start("explorer.exe", $"/select,\"{path}\"");
-
-        public static void OpenUrl(string url) => Process.Start(url);
     }
 }

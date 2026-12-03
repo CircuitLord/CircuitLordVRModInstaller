@@ -5,10 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Security.AccessControl;
-using System.Security.Principal;
 using BigWalkVRInstaller.Services;
-using Microsoft.Win32;
 
 namespace BigWalkVRInstaller.Installers
 {
@@ -28,12 +25,9 @@ namespace BigWalkVRInstaller.Installers
         public const string NorthstarSha256 = "e622b96e7609912060a61ba3eed382eeafd6cc7b62c105ea609a36bc36e75322";
         public const long NorthstarSize = 107146100;
         public const string LauncherName = "Titanfall2VRLauncher.exe";
-        public const string AssetPatcherName = "asset_patcher.exe";
         public const string ProfileName = "TF2VR";
         public const string SteamAppId = "1237970";
-
-        static readonly SteamGameLocator Locator = new SteamGameLocator(
-            "Titanfall2", "Titanfall2.exe", @"SOFTWARE\Respawn\Titanfall2", "Install Dir");
+        public const string ExeName = "Titanfall2.exe";
 
         static readonly string[] CampaignFiles = { "profile.cfg", "savegames/savegame.sav" };
 
@@ -44,7 +38,7 @@ namespace BigWalkVRInstaller.Installers
         public string Id => "titanfall-2-vr";
         public string Name => "Titanfall 2 VR";
         public string GamePath => _settings.Titanfall2Path;
-        public bool HasGame => Locator.IsValid(GamePath);
+        public bool HasGame => InstallerFileSystem.HasFile(GamePath, ExeName);
         public InstallRecord Record => HasGame ? OwnedFileStore.Read(GamePath, InstallerId) : null;
         public bool IsInstalled => Record != null
             && File.Exists(Path.Combine(GamePath, LauncherName))
@@ -65,15 +59,15 @@ namespace BigWalkVRInstaller.Installers
 
         public string DetectGamePath()
         {
-            var path = Locator.Detect();
+            var path = Platform.FindTitanfall2();
             if (path != null) SetGamePath(path);
             return path;
         }
 
         public void SetGamePath(string path)
         {
-            if (!Locator.IsValid(path)) throw new Exception("That folder doesn't contain Titanfall2.exe");
-            _settings.Titanfall2Path = SteamGameLocator.Canonical(path);
+            if (!InstallerFileSystem.HasFile(path, ExeName)) throw new Exception($"That folder doesn't contain {ExeName}");
+            _settings.Titanfall2Path = InstallerFileSystem.Canonical(path);
             _settings.Save();
         }
 
@@ -123,8 +117,8 @@ namespace BigWalkVRInstaller.Installers
                     ?? throw new Exception("Titanfall 2 VR package is missing launch.json");
                 var releaseEntry = modArchive.GetEntry("release.json")
                     ?? throw new Exception("Titanfall 2 VR package is missing release.json");
-                var patcher = modArchive.GetEntry(AssetPatcherName)
-                    ?? throw new Exception("Titanfall 2 VR package is missing " + AssetPatcherName);
+                var patcher = modArchive.GetEntry(Platform.AssetPatcherName)
+                    ?? throw new Exception("Titanfall 2 VR package is missing " + Platform.AssetPatcherName);
                 using (var reader = new StreamReader(releaseEntry.Open()))
                     release = JsonUtil.Deserialize<ReleaseInfo>(reader.ReadToEnd());
 
@@ -176,9 +170,10 @@ namespace BigWalkVRInstaller.Installers
                 entry.ExtractToFile(destination);
             }
             var assets = Path.Combine(work, "assets");
+            Platform.MarkExecutable(Path.Combine(work, Platform.AssetPatcherName));
             var info = new ProcessStartInfo
             {
-                FileName = Path.Combine(work, AssetPatcherName),
+                FileName = Path.Combine(work, Platform.AssetPatcherName),
                 Arguments = "apply \"" + GamePath + "\" \"" + Path.Combine(work, "patches") + "\" \"" + assets + "\"",
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -202,10 +197,17 @@ namespace BigWalkVRInstaller.Installers
         }
 
         static bool IsProfileEntry(string path) => path.StartsWith("mods/", StringComparison.Ordinal) || path.StartsWith("licenses/", StringComparison.Ordinal)
-            || path == "LICENSE.txt" || path == "THIRD_PARTY_NOTICES.md";
+            || path == "LICENSE.txt" || path == "THIRD_PARTY_NOTICES.md" || (Platform.InstallsFrameLauncher && path.StartsWith("frame/", StringComparison.Ordinal));
 
-        void Extract(ZipArchiveEntry entry, string relativePath, ICollection<string> written) =>
-            entry.ExtractToFile(Destination(relativePath, written), true);
+        void Extract(ZipArchiveEntry entry, string relativePath, ICollection<string> written)
+        {
+            var destination = Destination(relativePath, written);
+            // linux extracts the zip's read only modes, such as Northstar's 0555 dlls, so overwriting would fail
+            File.Delete(destination);
+            entry.ExtractToFile(destination);
+            // the frame launcher's scripts run each other
+            if (relativePath.EndsWith(".sh", StringComparison.Ordinal)) Platform.MarkExecutable(destination);
+        }
 
         void Copy(string file, string relativePath, ICollection<string> written) =>
             File.Copy(file, Destination(relativePath, written), true);
@@ -270,35 +272,11 @@ namespace BigWalkVRInstaller.Installers
             catch (UnauthorizedAccessException) { return false; }
         }
 
-        public const string GrantAccessArgument = "--grant-game-folder-access";
-
-        // one UAC prompt for this installer gives this user modify rights on the game folder, so installs, launches, and the game's own logs work without admin
+        // so installs, launches, and the game's own logs work without admin
         public void GrantGameFolderAccess()
         {
-            var info = new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName,
-                $"{GrantAccessArgument} \"{GamePath}\" {WindowsIdentity.GetCurrent().User.Value}")
-            {
-                Verb = "runas",
-                UseShellExecute = true
-            };
-            Process process;
-            try { process = Process.Start(info); }
-            catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { throw new Exception("the Windows prompt was declined, so the installer can't write to the game folder."); }
-            using (process)
-            {
-                process.WaitForExit();
-                if (process.ExitCode != 0) throw new Exception($"couldn't unlock {GamePath}.");
-            }
+            Platform.GrantFolderAccess(GamePath);
             if (!CanWriteGameFolder()) throw new Exception($"{GamePath} is still read only after unlocking it.");
-        }
-
-        // runs in the elevated copy, every file in the game folder inherits the rule
-        public static void ApplyGameFolderAccess(string path, string sid)
-        {
-            var security = Directory.GetAccessControl(path, AccessControlSections.Access);
-            security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid), FileSystemRights.Modify,
-                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-            Directory.SetAccessControl(path, security);
         }
 
         static ProcessStartInfo VrProcess(string gamePath, string executable)
@@ -331,7 +309,8 @@ namespace BigWalkVRInstaller.Installers
         // mods drop these beside the game to replace DirectX, which takes Present away from VR rendering
         static readonly string[] DirectXReplacements = { "dxgi.dll", "d3d11.dll" };
 
-        public void Play()
+        // returns the crash monitor, which exits early if the game fails to start
+        public Process Play()
         {
             var profile = Path.Combine(GamePath, ProfileName);
             using (var log = new StreamWriter(Path.Combine(profile, "launcher.txt")) { AutoFlush = true })
@@ -350,8 +329,9 @@ namespace BigWalkVRInstaller.Installers
                         .Where(File.Exists).ToArray();
                     if (replacements.Length > 0)
                         throw new Exception("Another mod replaced DirectX files, which breaks VR rendering. Remove these files and launch again:\n" + string.Join("\n", replacements));
-                    using (var monitor = Process.Start(CreateLaunchInfo(GamePath)))
-                        log.WriteLine("monitor_started pid=" + monitor.Id);
+                    var monitor = Platform.LaunchTitanfall2(GamePath);
+                    log.WriteLine("monitor_started pid=" + monitor.Id);
+                    return monitor;
                 }
                 catch (Exception error)
                 {
@@ -362,17 +342,7 @@ namespace BigWalkVRInstaller.Installers
             }
         }
 
-        // same key OriginSDK and Northstar use to start the EA app
-        public static string EaAppPath() =>
-            SteamGameLocator.RegistryValue(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Origin", "ClientPath");
-
-        // opens visibly so sign in happens on the desktop, Northstar starts it minimized
-        public static void OpenEaApp() => Process.Start(EaAppPath());
-
         // steam installs the EA app and links the account on first launch
-        public static void LaunchFromSteam() => Process.Start(SteamGameLocator.SteamExePath(), "-applaunch " + SteamAppId);
-
-        public static bool IsRunning() =>
-            Process.GetProcessesByName("Titanfall2").Any() || Process.GetProcessesByName("Titanfall2VRLauncher").Any();
+        public static void LaunchFromSteam() => Process.Start(Platform.SteamExePath(), "-applaunch " + SteamAppId);
     }
 }

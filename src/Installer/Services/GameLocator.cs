@@ -6,14 +6,10 @@ namespace BigWalkVRInstaller.Services
         public const string ExeName = "Big Walk.exe";
         public const string DataDir = "Big Walk_Data";
 
-        static readonly SteamGameLocator Locator = new SteamGameLocator("Big Walk", ExeName);
+        public static bool IsValidGamePath(string path) => InstallerFileSystem.HasFile(path, ExeName);
 
-        public static bool IsValidGamePath(string path) => Locator.IsValid(path);
+        public static string DetectGamePath() => Platform.FindSteamGame("Big Walk", ExeName);
 
-        public static string DetectGamePath() => Locator.Detect();
-
-        public static string Canonical(string path) => SteamGameLocator.Canonical(path);
-
-        public static string SteamExePath() => SteamGameLocator.SteamExePath();
+        public static string Canonical(string path) => InstallerFileSystem.Canonical(path);
     }
 }

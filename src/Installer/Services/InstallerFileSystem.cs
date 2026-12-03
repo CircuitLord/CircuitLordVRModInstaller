@@ -7,6 +7,28 @@ namespace BigWalkVRInstaller.Services
 {
     public static class InstallerFileSystem
     {
+        public static bool HasFile(string folder, string name) => !string.IsNullOrEmpty(folder) && File.Exists(Path.Combine(folder, name));
+
+        // the path with each folder name cased as on disk
+        public static string Canonical(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return path;
+            try
+            {
+                var dir = new DirectoryInfo(Path.GetFullPath(path));
+                var parts = new Stack<string>();
+                while (dir.Parent != null)
+                {
+                    parts.Push(dir.Parent.EnumerateDirectories(dir.Name).FirstOrDefault()?.Name ?? dir.Name);
+                    dir = dir.Parent;
+                }
+                var result = dir.Name.ToUpperInvariant();
+                foreach (var part in parts) result = Path.Combine(result, part);
+                return result;
+            }
+            catch { return path; }
+        }
+
         public static string ResolveInside(string rootPath, string relativePath)
         {
             var root = Path.GetFullPath(rootPath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;

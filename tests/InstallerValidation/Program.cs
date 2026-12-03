@@ -5,7 +5,15 @@ using System.Linq;
 using System.Text;
 using System.Reflection;
 using System.Threading.Tasks;
-using System.Windows.Controls;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Styling;
+using Avalonia.VisualTree;
 using BigWalkVRInstaller;
 using BigWalkVRInstaller.Installers;
 using BigWalkVRInstaller.Services;
@@ -54,6 +62,11 @@ namespace InstallerValidation
             var root = Path.Combine(Path.GetTempPath(), "CircuitLordInstallerValidation-" + Guid.NewGuid().ToString("N"));
             try
             {
+                AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
+                // blocking waits below would deadlock on continuations posted to the idle dispatcher, as WPF never installed its context here
+                System.Threading.SynchronizationContext.SetSynchronizationContext(null);
+                ValidateProgressBar();
+                ValidateSupportFooter();
                 ValidateSaveModal(root);
                 ValidateLaunchPermissions();
                 ValidateChannelMenu();
@@ -65,6 +78,7 @@ namespace InstallerValidation
                 File.WriteAllText(Path.Combine(root, "R2Northstar", "Northstar.dll"), "standard-profile");
 
                 ValidateManifestChannels();
+                ValidateSelfUpdate();
                 ValidateChangelog();
                 ValidateNews();
                 ValidateLinkText();
@@ -94,7 +108,7 @@ namespace InstallerValidation
                 Icacls(root, $"/inheritance:r /grant:r *{user}:(OI)(CI)RX *S-1-5-18:(OI)(CI)F");
                 Assert(!installer.CanWriteGameFolder(), "protected game folder was reported writable");
                 // the elevated step's own code, the test folder's owner can change its access without admin
-                Titanfall2Installer.ApplyGameFolderAccess(root, user);
+                Platform.ApplyFolderAccess(root, user);
                 Assert(installer.CanWriteGameFolder(), "unlocked game folder was reported read only");
                 File.AppendAllText(Path.Combine(root, "R2Northstar", "Northstar.dll"), "");
                 var progress = new ProgressLog();
@@ -187,6 +201,9 @@ namespace InstallerValidation
                 File.WriteAllText(Path.Combine(logs, "nsdump-test.dmp"), "minidump");
                 File.WriteAllText(Path.Combine(diagnostics, "engine.txt"), "engine-log");
                 File.WriteAllText(Path.Combine(diagnostics, "events.txt"), "events");
+                var frameLogs = Directory.CreateDirectory(Path.Combine(root, "TF2VR", "frame")).FullName;
+                File.WriteAllText(Path.Combine(frameLogs, "launch.log"), "waiting for the EA app to sign in");
+                File.WriteAllText(Path.Combine(frameLogs, "ea_run.log"), "ea-log");
                 var report = CrashReportService.CreateTitanfall(root, root);
                 using (var archive = ZipFile.OpenRead(report))
                 {
@@ -195,9 +212,11 @@ namespace InstallerValidation
                     Assert(archive.GetEntry("Titanfall2VR/engine.txt") != null, "engine log missing from crash report");
                     Assert(archive.GetEntry("report.json") != null, "crash metadata missing from report");
                     Assert(archive.GetEntry("Launcher/launcher.txt") != null, "launcher log missing from report");
+                    Assert(archive.GetEntry("Frame/launch.log") != null && archive.GetEntry("Frame/ea_run.log") != null, "Steam Frame launcher logs missing from report");
                 }
 
                 ValidateCrashCaptureReport(root, profile);
+                ValidateBigWalkCrashReport(root);
 
                 installer.Uninstall();
                 Assert(!File.Exists(Path.Combine(root, "Titanfall2VRLauncher.exe")), "renamed launcher survived uninstall");
@@ -238,16 +257,17 @@ namespace InstallerValidation
         // the themed bar fills in proportion to its value
         static void ValidateProgressBar()
         {
-            var bar = new ProgressBar { Style = (System.Windows.Style)System.Windows.Application.Current.FindResource("Progress"), Width = 200 };
+            var bar = new ProgressBar { Theme = App.Resource<ControlTheme>("Progress"), Width = 200 };
+            var host = new Window { Content = bar };
+            host.Show();
             foreach (var value in new[] { 0.25, 0.5, 1 })
             {
                 bar.Value = value;
-                bar.Measure(new System.Windows.Size(200, 4));
-                bar.Arrange(new System.Windows.Rect(0, 0, 200, 4));
                 bar.UpdateLayout();
-                var fill = ((System.Windows.FrameworkElement)bar.Template.FindName("PART_Indicator", bar)).ActualWidth;
+                var fill = bar.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_Indicator").Bounds.Width;
                 Assert(Math.Abs(fill - 200 * value) < 0.5, $"progress bar filled {fill} of 200 at {value}");
             }
+            host.Close();
         }
 
         // the saves modal reports the VR save and opens its folder, with no base game import
@@ -274,8 +294,8 @@ namespace InstallerValidation
 
         static void ValidateLaunchPermissions()
         {
-            var previous = Environment.GetEnvironmentVariable(LaunchPermissions.TestElevatedAppsEnvironment);
-            Environment.SetEnvironmentVariable(LaunchPermissions.TestElevatedAppsEnvironment, null);
+            var previous = Environment.GetEnvironmentVariable(Platform.TestElevatedAppsEnvironment);
+            Environment.SetEnvironmentVariable(Platform.TestElevatedAppsEnvironment, null);
             try
             {
                 using (var current = System.Diagnostics.Process.GetCurrentProcess())
@@ -283,42 +303,42 @@ namespace InstallerValidation
                 {
                     var principal = new System.Security.Principal.WindowsPrincipal(identity);
                     var elevated = principal.IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
-                    Assert(LaunchPermissions.IsElevated(current.Id) == elevated, "process elevation differs from its Windows token");
-                    Assert(LaunchPermissions.GetElevatedApps().Contains("Installer") == elevated, "app check missed the installer's elevation");
+                    Assert(Platform.IsElevated(current.Id) == elevated, "process elevation differs from its Windows token");
+                    Assert(Platform.ElevatedApps().Contains("Installer") == elevated, "app check missed the installer's elevation");
                 }
 
-                Environment.SetEnvironmentVariable(LaunchPermissions.TestElevatedAppsEnvironment, "Steam, EA app");
-                Assert(LaunchPermissions.GetElevatedApps().SequenceEqual(new[] { "Steam", "EA app" }), "test elevation override was not applied");
-                Environment.SetEnvironmentVariable(LaunchPermissions.TestElevatedAppsEnvironment, null);
+                Environment.SetEnvironmentVariable(Platform.TestElevatedAppsEnvironment, "Steam, EA app");
+                Assert(Platform.ElevatedApps().SequenceEqual(new[] { "Steam", "EA app" }), "test elevation override was not applied");
+                Environment.SetEnvironmentVariable(Platform.TestElevatedAppsEnvironment, null);
 
                 var window = new MainWindow();
                 var confirm = typeof(MainWindow).GetMethod("ConfirmLaunchPermissions", BindingFlags.Instance | BindingFlags.NonPublic);
-                var overlay = (Border)window.FindName("ConfirmOverlay");
+                var overlay = window.FindControl<Border>("ConfirmOverlay");
                 var normal = (Task<bool>)confirm.Invoke(window, new object[] { Array.Empty<string>() });
-                Assert(normal.IsCompleted && normal.Result && overlay.Visibility == System.Windows.Visibility.Collapsed, "normal launch displayed a permissions warning");
-                var cancel = (Button)window.FindName("ConfirmCancel");
-                var launch = (Button)window.FindName("ConfirmOk");
+                Assert(normal.IsCompleted && normal.Result && !overlay.IsVisible, "normal launch displayed a permissions warning");
+                var cancel = window.FindControl<Button>("ConfirmCancel");
+                var launch = window.FindControl<Button>("ConfirmOk");
                 var cases = new[] { new[] { "Installer" }, new[] { "Steam" }, new[] { "EA app" }, new[] { "Steam", "EA app" }, new[] { "Installer", "Steam", "EA app" } };
                 for (var i = 0; i < cases.Length; i++)
                 {
                     var pending = (Task<bool>)confirm.Invoke(window, new object[] { cases[i] });
-                    Assert(!pending.IsCompleted && overlay.Visibility == System.Windows.Visibility.Visible, "elevated launch did not display a warning");
-                    Assert(((TextBlock)window.FindName("ConfirmTitle")).Text == "Detected apps running as admin", "permissions warning title changed");
-                    var text = ((TextBlock)window.FindName("ConfirmText")).Text;
+                    Assert(!pending.IsCompleted && overlay.IsVisible, "elevated launch did not display a warning");
+                    Assert(window.FindControl<TextBlock>("ConfirmTitle").Text == "Detected apps running as admin", "permissions warning title changed");
+                    var text = window.FindControl<TextBlock>("ConfirmText").Text;
                     Assert(text.StartsWith(string.Join("\n", cases[i].Select(app => "• " + app)) + "\n\n"), "permissions warning did not list affected apps");
                     Assert(text.Contains("Properties > Compatibility"), "permissions warning missed the fix");
-                    Assert(launch.Style == window.FindResource("Primary"), "permissions warning changed the standard confirm style");
+                    Assert(launch.Theme == window.FindResource("Primary"), "permissions warning changed the standard confirm style");
                     Assert((string)launch.Content == "Launch anyway" && (string)cancel.Content == "Cancel", "permissions warning changed its actions");
-                    cancel.RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
-                    Assert(!pending.Result && overlay.Visibility == System.Windows.Visibility.Collapsed, "cancel did not stop the elevated launch");
+                    cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(!pending.Result && !overlay.IsVisible, "cancel did not stop the elevated launch");
                     pending = (Task<bool>)confirm.Invoke(window, new object[] { cases[i] });
-                    launch.RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
-                    Assert(pending.Result && overlay.Visibility == System.Windows.Visibility.Collapsed, "launch anyway did not allow the elevated launch");
+                    launch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert(pending.Result && !overlay.IsVisible, "launch anyway did not allow the elevated launch");
                 }
                 window.Close();
                 Console.WriteLine("validated Windows process elevation, test override, silent normal launches, permissions warnings, cancel and launch anyway");
             }
-            finally { Environment.SetEnvironmentVariable(LaunchPermissions.TestElevatedAppsEnvironment, previous); }
+            finally { Environment.SetEnvironmentVariable(Platform.TestElevatedAppsEnvironment, previous); }
         }
 
         static void ValidateDownloadListErrors()
@@ -366,6 +386,19 @@ namespace InstallerValidation
             Assert(manifest.titanfall2vr.AvailableChannels.Count == 0, "manifest without channels offered one");
         }
 
+        // Windows updates through the setup in installer, installerLinux is the Steam Frame binary
+        static void ValidateSelfUpdate()
+        {
+            Manifest Parse(string version) => JsonUtil.Deserialize<Manifest>("{\"installer\":{\"version\":\"" + version + "\",\"url\":\"setup.exe\",\"commit\":\"abc\"},"
+                + "\"installerLinux\":{\"version\":\"99.0.0\",\"url\":\"linux\"}}");
+            var newer = Parse("99.0.0");
+            Assert(newer.installerLinux.url == "linux", "linux installer was not read");
+            Assert(SelfUpdater.AvailableUpdate(newer)?.url == "setup.exe", "newer setup was not offered");
+            Assert(SelfUpdater.AvailableUpdate(Parse(SelfUpdater.CurrentVersion)) == null, "current version offered an update");
+            Assert(SelfUpdater.AvailableUpdate(new Manifest()) == null, "manifest without installer offered an update");
+            Console.WriteLine("validated installer update selection");
+        }
+
         // versions newer than the install are marked new, notes pass through untouched
         static void ValidateChangelog()
         {
@@ -397,14 +430,14 @@ namespace InstallerValidation
             Assert(new ManifestMod { version = "1.0.0" }.News(null).Count == 0, "empty feed had items");
         }
 
-        // http links become hyperlinks without trailing punctuation, malformed links stay text
+        // http links become link runs without trailing punctuation, malformed links stay text
         static void ValidateLinkText()
         {
             var block = new TextBlock();
             LinkText.SetText(block, "Join https://discord.gg/abc! or http://[bad and https://example.com/a.");
-            var links = block.Inlines.OfType<System.Windows.Documents.Hyperlink>().ToList();
-            Assert(string.Join("|", links.Select(link => link.NavigateUri.OriginalString)) == "https://discord.gg/abc|https://example.com/a", "links were not detected");
-            var text = string.Concat(block.Inlines.Select(inline => new System.Windows.Documents.TextRange(inline.ContentStart, inline.ContentEnd).Text));
+            var links = block.Inlines.OfType<LinkRun>().ToList();
+            Assert(string.Join("|", links.Select(link => link.Uri.OriginalString)) == "https://discord.gg/abc|https://example.com/a", "links were not detected");
+            var text = string.Concat(block.Inlines.Cast<Run>().Select(run => run.Text));
             Assert(text == "Join https://discord.gg/abc! or http://[bad and https://example.com/a.", "link text changed the notes");
         }
 
@@ -421,7 +454,7 @@ namespace InstallerValidation
             Assert(((MenuItem)menu.Items[0]).IsChecked, "stable selection missing");
             var zipHeader = (StackPanel)((MenuItem)menu.Items[1]).Header;
             Assert(((TextBlock)zipHeader.Children[0]).Text == "Install from ZIP…", "ZIP action label changed");
-            ((MenuItem)menu.Items[1]).RaiseEvent(new System.Windows.RoutedEventArgs(MenuItem.ClickEvent));
+            ((MenuItem)menu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Assert(selected == "zip", "ZIP action did not run");
             stable.channels = new System.Collections.Generic.List<ModChannel> { new ModChannel { id = "beta", description = "New features, may be unstable", version = "1.1.0" } };
             menu = (ContextMenu)create.Invoke(window, new object[] { stable, null, true, select, zip });
@@ -437,9 +470,9 @@ namespace InstallerValidation
                     && betaText.Foreground == zipText.Foreground && betaText.Margin == zipText.Margin, "ZIP styling differs from beta");
             }
             Assert(!((MenuItem)menu.Items[0]).IsChecked && !((MenuItem)menu.Items[1]).IsChecked, "custom install selected a published release");
-            ((MenuItem)menu.Items[0]).RaiseEvent(new System.Windows.RoutedEventArgs(MenuItem.ClickEvent));
+            ((MenuItem)menu.Items[0]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Assert(selected == "stable", "custom install could not select stable");
-            ((MenuItem)menu.Items[1]).RaiseEvent(new System.Windows.RoutedEventArgs(MenuItem.ClickEvent));
+            ((MenuItem)menu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Assert(selected == "beta", "custom install could not select beta");
             menu = (ContextMenu)create.Invoke(window, new object[] { null, null, false, select, zip });
             Assert(menu.Items.Count == 1, "offline menu did not retain ZIP installation");
@@ -450,7 +483,7 @@ namespace InstallerValidation
             var multiplayer = (MenuItem)menu.Items[2];
             Assert(menu.Items.Count == 3 && multiplayer.IsChecked && !((MenuItem)menu.Items[1]).IsChecked, "added channel missing or unselected");
             Assert(((StackPanel)multiplayer.Header).Children.Count == 1, "channel without description showed an empty detail");
-            ((MenuItem)menu.Items[1]).RaiseEvent(new System.Windows.RoutedEventArgs(MenuItem.ClickEvent));
+            ((MenuItem)menu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Assert(selected == "beta", "could not switch between channels");
             window.Close();
             Console.WriteLine("validated version menus and ZIP action");
@@ -469,11 +502,11 @@ namespace InstallerValidation
             {
                 typeof(MainWindow).GetField("_titanfallChannel", flags).SetValue(window, channel);
                 typeof(MainWindow).GetMethod("RefreshTitanfallState", flags).Invoke(window, null);
-                var card = (ModStepCard)window.FindName("TitanfallModCard");
+                var card = window.FindControl<ModStepCard>("TitanfallModCard");
                 Assert(card.State == InstallState.Update && card.ActionEnabled, "optional update action unavailable");
-                var launch = (Button)window.FindName("LaunchButton");
+                var launch = window.FindControl<Button>("LaunchButton");
                 Assert(launch.IsEnabled && (string)launch.Content == "Launch in VR", "pending update changed the launch action");
-                Assert((string)launch.ToolTip == "Launch Titanfall 2 VR", "launch tooltip required an update");
+                Assert((string)ToolTip.GetTip(launch) == "Launch Titanfall 2 VR", "launch tooltip required an update");
                 Assert(card.Done, "pending update marked installation incomplete");
             }
             window.Close();
@@ -498,16 +531,16 @@ namespace InstallerValidation
             typeof(MainWindow).GetField("_titanfallAvailable", flags).SetValue(window, release);
             typeof(MainWindow).GetField("_titanfallRelease", flags).SetValue(window, release);
             typeof(MainWindow).GetMethod("RefreshTitanfallState", flags).Invoke(window, null);
-            var card = (ModStepCard)window.FindName("TitanfallModCard");
-            var action = (InstallAction)card.FindName("Action");
-            Assert(((Button)action.FindName("ChannelsButton")).Visibility == System.Windows.Visibility.Visible, "dropdown hidden without beta");
+            var card = window.FindControl<ModStepCard>("TitanfallModCard");
+            var action = card.FindControl<InstallAction>("Action");
+            Assert(action.FindControl<Button>("ChannelsButton").IsVisible, "dropdown hidden without beta");
             Assert(card.Detail.Contains("custom"), "custom version label missing");
-            var chip = (ContentControl)action.FindName("InstalledChip");
-            Assert(chip.Visibility == System.Windows.Visibility.Visible, "custom install did not show the Installed chip");
+            var chip = action.FindControl<ContentControl>("InstalledChip");
+            Assert(chip.IsVisible, "custom install did not show the Installed chip");
             chip.ApplyTemplate();
-            var installedContent = (StackPanel)((Border)System.Windows.Media.VisualTreeHelper.GetChild(chip, 0)).Child;
-            Assert(installedContent.Children.OfType<TextBlock>().All(text => text.VerticalAlignment == System.Windows.VerticalAlignment.Center), "installed checkmark and label are not centered");
-            Assert((string)((Button)window.FindName("LaunchButton")).Content == "Launch in VR", "custom launch offered a public update");
+            var installedContent = (StackPanel)((Border)chip.GetVisualChildren().Single()).Child;
+            Assert(installedContent.Children.All(child => child.VerticalAlignment == VerticalAlignment.Center), "installed checkmark and label are not centered");
+            Assert((string)window.FindControl<Button>("LaunchButton").Content == "Launch in VR", "custom launch offered a public update");
             window.Close();
             var rejected = false;
             try { reopened.Install(NorthstarPackage("bad-launcher", false), new byte[] { 1, 2, 3 }, null, new ProgressLog(), custom: true); }
@@ -554,23 +587,41 @@ namespace InstallerValidation
             }
         }
 
+        // hovering animates the button's transforms and clicking throws confetti, which crashed when animations targeted the transforms
+        static void ValidateSupportFooter()
+        {
+            // animations schedule on the dispatcher's context, which the rest of the validation runs without
+            System.Threading.SynchronizationContext.SetSynchronizationContext(new Avalonia.Threading.AvaloniaSynchronizationContext());
+            var footer = new SupportFooter();
+            var window = new Window { Width = 400, Height = 200, Content = footer };
+            window.Show();
+            var button = footer.FindControl<Button>("SupportButton");
+            var center = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window).Value;
+            window.MouseMove(new Point(0, 0));
+            window.MouseMove(center);
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert(footer.FindControl<Canvas>("Confetti").Children.Count > 0, "support click threw no confetti");
+            window.Close();
+            System.Threading.SynchronizationContext.SetSynchronizationContext(null);
+            Console.WriteLine("validated support button hover and confetti");
+        }
+
         static void ValidateSaveModal(string root)
         {
-            var app = new App();
-            app.InitializeComponent();
-            ValidateProgressBar();
             var window = new MainWindow();
             var documents = Path.Combine(root, "save-dialog");
             var show = typeof(MainWindow).GetMethod("ShowTitanfallSaves", BindingFlags.Instance | BindingFlags.NonPublic);
-            var overlay = (Border)window.FindName("TitanfallSavesOverlay");
-            var status = (TextBlock)window.FindName("TitanfallVrSaveStatus");
+            var overlay = window.FindControl<Border>("TitanfallSavesOverlay");
+            var status = window.FindControl<TextBlock>("TitanfallVrSaveStatus");
             var profile = Path.Combine(Titanfall2Installer.SaveDirectory(documents), "profile");
-            Assert((string)((Button)window.FindName("TitanfallSavesButton")).Content == "Campaign saves", "saves modal button missing");
-            Assert((string)((Button)window.FindName("TitanfallSaveDirectoryButton")).Content == "Open folder", "save folder label changed");
-            Assert(window.FindName("TitanfallCopySaveButton") == null, "base game save import remains");
+            Assert((string)window.FindControl<Button>("TitanfallSavesButton").Content == "Campaign saves", "saves modal button missing");
+            Assert((string)window.FindControl<Button>("TitanfallSaveDirectoryButton").Content == "Open folder", "save folder label changed");
+            Assert(window.FindControl<Control>("TitanfallCopySaveButton") == null, "base game save import remains");
             show.Invoke(window, new object[] { documents });
-            Assert(overlay.Visibility == System.Windows.Visibility.Visible, "saves modal did not open");
-            Assert(!((Grid)window.FindName("InstallerView")).IsEnabled, "saves modal left launch controls enabled");
+            Assert(overlay.IsVisible, "saves modal did not open");
+            Assert(!window.FindControl<Grid>("InstallerView").IsEnabled, "saves modal left launch controls enabled");
             Assert(status.Text == "No save", "missing save status incorrect");
             Directory.CreateDirectory(Path.Combine(profile, "savegames"));
             File.WriteAllText(Path.Combine(profile, "savegames", "savegame.sav"), "vr-checkpoint");
@@ -579,10 +630,42 @@ namespace InstallerValidation
             File.WriteAllText(Path.Combine(profile, "profile.cfg"), "vr-unlocks");
             show.Invoke(window, new object[] { documents });
             Assert(status.Text == "Save found", "complete save status incorrect");
-            ((Button)window.FindName("TitanfallSavesCloseButton")).RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
-            Assert(overlay.Visibility == System.Windows.Visibility.Collapsed, "saves modal did not close");
-            Assert(((Grid)window.FindName("InstallerView")).IsEnabled, "closing saves modal left launch controls disabled");
+            window.FindControl<Button>("TitanfallSavesCloseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert(!overlay.IsVisible, "saves modal did not close");
+            Assert(window.FindControl<Grid>("InstallerView").IsEnabled, "closing saves modal left launch controls disabled");
             window.Close();
+        }
+
+        static void ValidateBigWalkCrashReport(string root)
+        {
+            var game = Path.Combine(root, "BigWalk");
+            var crashes = Path.Combine(game, "BepInEx", "crashes");
+            var crashed = Path.Combine(crashes, "20261202T010000000Z-11");
+            Directory.CreateDirectory(Path.Combine(crashed, "exception"));
+            File.WriteAllText(Path.Combine(game, "BepInEx", "LogOutput.log"), "live log");
+            File.WriteAllText(Path.Combine(crashed, "incident.txt"), "exception");
+            File.WriteAllText(Path.Combine(crashed, "session.json"), "{}");
+            File.WriteAllText(Path.Combine(crashed, "exception", "stacks.txt"), "UnityPlayer.dll+0x11");
+            File.WriteAllText(Path.Combine(crashed, "exception", "LogOutput.log"), "crashed log");
+            File.WriteAllText(Path.Combine(crashed, "exception", "process.dmp"), "captured-memory");
+            var killed = Path.Combine(crashes, "20261202T020000000Z-12");
+            Directory.CreateDirectory(Path.Combine(killed, "termination"));
+            File.WriteAllText(Path.Combine(killed, "monitor.txt"), "process_exit code=4294967295");
+            File.WriteAllText(Path.Combine(killed, "termination", "LogOutput.log"), "killed log");
+            var report = CrashReportService.Create(game, root);
+            using (var archive = ZipFile.OpenRead(report))
+            {
+                using (var reader = new StreamReader(archive.GetEntry("Capture/exception/stacks.txt").Open()))
+                    Assert(reader.ReadToEnd() == "UnityPlayer.dll+0x11", "Big Walk crash stacks missing");
+                using (var reader = new StreamReader(archive.GetEntry("Capture/exception/LogOutput.log").Open()))
+                    Assert(reader.ReadToEnd() == "crashed log", "Big Walk log at crash missing");
+                using (var reader = new StreamReader(archive.GetEntry("LatestSession/termination/LogOutput.log").Open()))
+                    Assert(reader.ReadToEnd() == "killed log", "latest Big Walk session missing");
+                Assert(archive.GetEntry("BepInEx-LogOutput.log") != null, "live Big Walk log missing");
+                Assert(archive.GetEntry("WindowsCrashEvents.txt") != null, "windows crash events missing");
+                Assert(!archive.Entries.Any(entry => entry.Name.StartsWith("process.")), "Big Walk memory dump was packaged");
+            }
+            Console.WriteLine("validated Big Walk crash monitor reports");
         }
 
         static void ValidateCrashCaptureReport(string root, string profile)

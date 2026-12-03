@@ -4,13 +4,16 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using BigWalkVRInstaller.Installers;
 using BigWalkVRInstaller.Services;
 
@@ -30,6 +33,7 @@ namespace BigWalkVRInstaller
         const string RepoUrl = "https://github.com/CircuitLord/CircuitLordVRModInstaller";
         const string DiscordUrl = "https://discord.gg/MTKwud2cCP";
         const string SupportUrl = "https://ko-fi.com/circuitlord";
+        const double CaptionHeight = 46;
 
         readonly ObservableCollection<ModEntry> _mods = new ObservableCollection<ModEntry>();
         readonly ObservableCollection<ModEntry> _titanfallAddons = new ObservableCollection<ModEntry>();
@@ -48,17 +52,26 @@ namespace BigWalkVRInstaller
         Task _manifestFetch;
         bool _bepInExBusy;
         bool _titanfallBusy;
+        // a launch changes no files, so the app may close during it and leave the launch running
+        bool _titanfallLaunching;
         GameStartupWatcher _watcher;
-        IInputElement _changelogLink;
+        Control _changelogLink;
         Func<Task> _changelogUpdate;
 
         public MainWindow()
         {
             InitializeComponent();
-            ModsList.ItemsSource = new ListCollectionView(_mods) { Filter = mod => !((ModEntry)mod).Available.core };
             TitanfallAddonsList.ItemsSource = _titanfallAddons;
             LogsList.ItemsSource = _logs;
             VersionText.Text = "v" + SelfUpdater.CurrentVersion;
+            // the dashboard has no window to minimize and no file pickers, and the overlay keeps running so the library entry opens it at once
+            MinimizeButton.IsVisible = CloseButton.IsVisible = TitanfallFolderButtons.IsVisible = !Platform.InDashboard;
+            // the Frame's launch opens the EA app's sign in itself
+            TitanfallEaCard.IsVisible = Platform.EaSignInStep;
+            TitanfallModCard.Step = Platform.EaSignInStep ? 3 : 2;
+            AddHandler(KeyDownEvent, Window_PreviewKeyDown, RoutingStrategies.Tunnel);
+            NewsList.AddHandler(LinkText.ClickEvent, TextLink_Click);
+            ChangelogList.AddHandler(LinkText.ClickEvent, TextLink_Click);
         }
 
         bool HasGame => _bigWalk?.HasGame == true;
@@ -76,12 +89,15 @@ namespace BigWalkVRInstaller
 
             if (AppSettings.LoadError != null) Status($"Settings load failed, using defaults: {AppSettings.LoadError}", true);
 
-            if (!HasGame) _bigWalk.DetectGamePath();
+            if (Platform.HasBigWalk && !HasGame) _bigWalk.DetectGamePath();
             if (!_titanfall.HasGame) _titanfall.DetectGamePath();
             UpdateGameCards();
             Status("Choose a game to continue");
             // news hints on the game cards need the manifest
             await Refresh();
+            if (Platform.UpgradedFromPortable())
+                await Confirm("Installer updated to v2.0", "The installer is now a full app and can be launched from the Windows app list. You no longer need the portable exe file. Enjoy!",
+                    "Okay", danger: false, cancelLabel: null);
         }
 
         void UpdateGameCards()
@@ -94,10 +110,11 @@ namespace BigWalkVRInstaller
         {
             var installedVersion = installer.InstalledVersion;
             var installed = installedVersion != null;
-            status.Inlines.Clear();
-            if (installer.HasGame && news != null) status.Inlines.Add(new Run("New: ") { Foreground = Brush("Amber"), FontWeight = FontWeights.SemiBold });
-            status.Inlines.Add(new Run(!installer.HasGame ? "Game not found" : news ?? (installed ? "Ready to play" : "Ready to install")));
-            installedChip.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
+            var inlines = new InlineCollection();
+            if (installer.HasGame && news != null) inlines.Add(new Run("New: ") { Foreground = Brush("Amber"), FontWeight = FontWeight.SemiBold });
+            inlines.Add(new Run(!installer.HasGame ? "Game not found" : news ?? (installed ? "Ready to play" : "Ready to install")));
+            status.Inlines = inlines;
+            installedChip.IsVisible = installed;
             installedChip.Content = installed ? "v" + installedVersion : null;
             art.Opacity = installer.HasGame ? 1 : 0.45;
         }
@@ -108,24 +125,25 @@ namespace BigWalkVRInstaller
         async Task OpenGame(SelectedGame game)
         {
             _selectedGame = game;
-            GameSelectionView.Visibility = Visibility.Collapsed;
-            InstallerView.Visibility = Visibility.Visible;
+            GameSelectionView.IsVisible = false;
+            InstallerView.IsVisible = true;
             NavInstall.IsChecked = true;
-            NavNews.Visibility = Visibility.Collapsed;
-            NavAddons.Visibility = Visibility.Collapsed;
-            NewsView.Visibility = Visibility.Collapsed;
-            AddonsView.Visibility = Visibility.Collapsed;
-            LogsView.Visibility = Visibility.Collapsed;
-            InstallView.Visibility = Visibility.Visible;
+            NavNews.IsVisible = false;
+            NavAddons.IsVisible = false;
+            NewsView.IsVisible = false;
+            AddonsView.IsVisible = false;
+            LogsView.IsVisible = false;
+            InstallView.IsVisible = true;
 
             var bigWalk = game == SelectedGame.BigWalk;
-            BigWalkContent.Visibility = bigWalk ? Visibility.Visible : Visibility.Collapsed;
-            TitanfallContent.Visibility = bigWalk ? Visibility.Collapsed : Visibility.Visible;
-            LaunchNonVrButton.Visibility = bigWalk ? Visibility.Visible : Visibility.Collapsed;
+            BigWalkContent.IsVisible = bigWalk;
+            TitanfallContent.IsVisible = !bigWalk;
+            LaunchNonVrButton.IsVisible = bigWalk;
             LaunchButton.Content = "Launch in VR";
             PulseLaunch(false);
             SelectedGameName.Text = bigWalk ? "Big Walk VR" : "Titanfall 2 VR";
-            SelectedGameImage.Source = new BitmapImage(new Uri(bigWalk ? "Assets/big-walk.jpg" : "Assets/titanfall-2.jpg", UriKind.Relative));
+            var art = new Bitmap(AssetLoader.Open(new Uri(bigWalk ? "avares://CircuitLordVRModInstaller/Assets/big-walk.jpg" : "avares://CircuitLordVRModInstaller/Assets/titanfall-2.jpg")));
+            SelectedGameArt.Background = new ImageBrush(art) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Left };
 
             Status($"Loading {SelectedGameName.Text}...");
             await Refresh();
@@ -145,10 +163,10 @@ namespace BigWalkVRInstaller
         void ShowGameSelection()
         {
             StopWatcher();
-            LaunchOverlay.Visibility = Visibility.Collapsed;
+            LaunchOverlay.IsVisible = false;
             _selectedGame = SelectedGame.None;
-            InstallerView.Visibility = Visibility.Collapsed;
-            GameSelectionView.Visibility = Visibility.Visible;
+            InstallerView.IsVisible = false;
+            GameSelectionView.IsVisible = true;
             UpdateGameCards();
             Status("Choose a game to continue");
         }
@@ -174,11 +192,11 @@ namespace BigWalkVRInstaller
             var news = News(_selectedGame);
             var unread = UnreadNews(_selectedGame);
             NewsList.ItemsSource = news;
-            NewsCountBadge.Visibility = unread.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            NewsCountBadge.IsVisible = unread.Count > 0;
             NewsCount.Text = unread.Count.ToString();
-            NewsTeaser.Visibility = unread.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            NewsTeaser.IsVisible = unread.Count > 0;
             NewsTeaserTitle.Text = unread.FirstOrDefault()?.Title;
-            NavNews.Visibility = news.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            NavNews.IsVisible = news.Count > 0;
             // a failed manifest refresh hides the tab while it may be open
             if (news.Count == 0 && NavNews.IsChecked == true) NavInstall.IsChecked = true;
         }
@@ -224,15 +242,16 @@ namespace BigWalkVRInstaller
                 _titanfallAvailable = manifest.titanfall2vr;
                 _titanfallChannel = _titanfallAvailable?.FindChannel(_settings.Titanfall2Channel);
                 _titanfallRelease = _titanfallAvailable?.SelectRelease(_titanfallChannel);
-                if (SelfUpdater.IsUpdateAvailable(manifest.installer)) _selfUpdate = manifest.installer;
+                _selfUpdate = SelfUpdater.AvailableUpdate(manifest);
             }
             catch (Exception ex)
             {
                 Status($"Couldn't load the download list from {AppSettings.ManifestUrl}:\n{RepoClient.DescribeError(ex)}", true);
             }
 
-            OfflineNotice.Visibility = _mods.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            SelfUpdateBanner.Visibility = _selfUpdate != null ? Visibility.Visible : Visibility.Collapsed;
+            ModsList.ItemsSource = _mods.Where(mod => !mod.Available.core).ToList();
+            OfflineNotice.IsVisible = _mods.Count == 0;
+            SelfUpdateBanner.IsVisible = _selfUpdate != null;
             if (_selfUpdate != null) SelfUpdateTitle.Text = $"Installer update available: v{_selfUpdate.version}";
         }
 
@@ -287,16 +306,16 @@ namespace BigWalkVRInstaller
             var canLaunch = HasGame && loaderReady && mod?.IsInstalled == true;
             LaunchNonVrButton.IsEnabled = canLaunch;
             LaunchButton.IsEnabled = canLaunch;
-            LaunchNonVrButton.ToolTip = canLaunch ? "Play normally while seeing VR players' tracked movement" : "Finish steps 1-3 first";
-            LaunchButton.ToolTip = canLaunch ? "Launch Big Walk in VR, start your VR runtime first" : "Finish steps 1-3 first";
+            ToolTip.SetTip(LaunchNonVrButton, canLaunch ? "Play normally while seeing VR players' tracked movement" : "Finish steps 1-3 first");
+            ToolTip.SetTip(LaunchButton, canLaunch ? "Launch Big Walk in VR, start your VR runtime first" : "Finish steps 1-3 first");
             RestoreVanillaButton.IsEnabled = HasGame;
             CrashReportButton.IsEnabled = HasGame;
             BigWalkModCard.DataContext = mod;
-            BigWalkModCard.Visibility = mod != null ? Visibility.Visible : Visibility.Collapsed;
+            BigWalkModCard.IsVisible = mod != null;
             BigWalkModCard.Done = loaderReady && mod?.IsCurrent == true;
 
             var ready = HasGame && loaderReady;
-            foreach (var element in new FrameworkElement[] { BigWalkModCard, ModsList })
+            foreach (var element in new Control[] { BigWalkModCard, ModsList })
             {
                 element.IsEnabled = ready;
                 element.Opacity = ready ? 1 : 0.4;
@@ -310,11 +329,12 @@ namespace BigWalkVRInstaller
             var installed = _titanfall.IsInstalled;
             var update = TitanfallCanUpdate;
 
-            TitanfallGamePathText.Text = hasGame ? _titanfall.GamePath : "Not found. Press Change and pick your Titanfall 2 folder.";
+            TitanfallGamePathText.Text = hasGame ? _titanfall.GamePath
+                : Platform.InDashboard ? "Not found. Install Titanfall 2 from Steam, then press Refresh." : "Not found. Press Change and pick your Titanfall 2 folder.";
             TitanfallOpenFolderButton.IsEnabled = hasGame;
             StepBadge.Set(TitanfallGameBadge, TitanfallGameBadgeText, hasGame);
             TitanfallModCard.Done = installed;
-            var eaApp = File.Exists(Titanfall2Installer.EaAppPath());
+            var eaApp = hasGame && Platform.HasEaApp(_titanfall.GamePath);
             var signedIn = eaApp && _settings.Titanfall2EaSignedIn;
             StepBadge.Set(TitanfallEaBadge, TitanfallEaBadgeText, signedIn);
             TitanfallEaText.Text = eaApp
@@ -341,11 +361,11 @@ namespace BigWalkVRInstaller
             TitanfallModCard.ActionEnabled = hasGame && _titanfallRelease != null;
             foreach (var addon in _titanfallAddons)
                 addon.InstalledVersion = hasGame ? OwnedFileStore.Read(_titanfall.GamePath, addon.Id)?.version : null;
-            NavAddons.Visibility = _titanfallAddons.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            NavAddons.IsVisible = _titanfallAddons.Count > 0;
             // a failed manifest refresh hides the tab while it may be open
             if (_titanfallAddons.Count == 0 && NavAddons.IsChecked == true) NavInstall.IsChecked = true;
-            AddonsIntro.Visibility = _settings.AddonsAcknowledged ? Visibility.Collapsed : Visibility.Visible;
-            AddonsContent.Visibility = _settings.AddonsAcknowledged ? Visibility.Visible : Visibility.Collapsed;
+            AddonsIntro.IsVisible = !_settings.AddonsAcknowledged;
+            AddonsContent.IsVisible = _settings.AddonsAcknowledged;
             var addonsReady = installed && !_titanfallBusy;
             TitanfallAddonsPanel.IsEnabled = addonsReady;
             TitanfallAddonsPanel.Opacity = addonsReady ? 1 : 0.4;
@@ -354,16 +374,16 @@ namespace BigWalkVRInstaller
             LaunchButton.IsEnabled = installed && !_titanfallBusy;
             LaunchButton.Content = "Launch in VR";
             TitanfallCrashReportButton.IsEnabled = hasGame;
-            TitanfallSavesButton.IsEnabled = !_titanfallBusy;
-            LaunchButton.ToolTip = installed ? "Launch Titanfall 2 VR" : "Install Titanfall 2 VR first";
+            TitanfallSavesButton.IsEnabled = hasGame && !_titanfallBusy;
+            ToolTip.SetTip(LaunchButton, installed ? "Launch Titanfall 2 VR" : "Install Titanfall 2 VR first");
             SelectedGameStatus.Text = installed ? update ? "Update available" : "Ready to play" : hasGame ? "Setup required" : "Game not found";
         }
 
-        Brush Brush(string key) => (Brush)FindResource(key);
+        static IBrush Brush(string key) => App.Resource<IBrush>(key);
 
         async void Install_Click(object sender, RoutedEventArgs e)
         {
-            var mod = (ModEntry)((FrameworkElement)sender).DataContext;
+            var mod = (ModEntry)((Control)sender).DataContext;
             await InstallMod(mod);
         }
 
@@ -405,7 +425,7 @@ namespace BigWalkVRInstaller
 
         async void Uninstall_Click(object sender, RoutedEventArgs e)
         {
-            var mod = (ModEntry)((FrameworkElement)sender).DataContext;
+            var mod = (ModEntry)((Control)sender).DataContext;
             if (!Ready()) return;
             var titanfall = _selectedGame == SelectedGame.Titanfall2;
             var removes = titanfall ? "Removes the addon's files." : "All mod files and configuration will be removed.";
@@ -433,7 +453,7 @@ namespace BigWalkVRInstaller
                     Status("Pick your Titanfall 2 folder first", true);
                     return false;
                 }
-                if (Titanfall2Installer.IsRunning())
+                if (Platform.IsTitanfall2Running())
                 {
                     Status("Close Titanfall 2 before changing the installation", true);
                     return false;
@@ -487,7 +507,7 @@ namespace BigWalkVRInstaller
             var installed = false;
             _bepInExBusy = true;
             BepInExButton.IsEnabled = false;
-            BepInExProgressPanel.Visibility = Visibility.Visible;
+            BepInExProgressPanel.IsVisible = true;
             BepInExProgress.Value = 0;
             BepInExProgressText.Text = "Downloading BepInEx...";
             Status("Downloading BepInEx...");
@@ -513,7 +533,7 @@ namespace BigWalkVRInstaller
             finally
             {
                 _bepInExBusy = false;
-                BepInExProgressPanel.Visibility = Visibility.Collapsed;
+                BepInExProgressPanel.IsVisible = false;
                 UpdateBigWalkSetupState();
             }
             return installed;
@@ -538,6 +558,9 @@ namespace BigWalkVRInstaller
                 SetTitanfallBusy(false);
             }
         }
+
+        // installs, launches and the installer's own update keep the dashboard overlay running off the dashboard
+        public bool Busy => (_titanfallBusy && !_titanfallLaunching) || _bepInExBusy || !SelfUpdateButton.IsEnabled || _mods.Concat(_titanfallAddons).Any(mod => mod.Busy);
 
         void SetTitanfallBusy(bool busy)
         {
@@ -634,7 +657,7 @@ namespace BigWalkVRInstaller
 
         async void TitanfallEa_Click(object sender, RoutedEventArgs e)
         {
-            if (!File.Exists(Titanfall2Installer.EaAppPath()))
+            if (!Platform.HasEaApp(_titanfall.GamePath))
             {
                 Open(() =>
                 {
@@ -645,7 +668,7 @@ namespace BigWalkVRInstaller
             }
             try
             {
-                Titanfall2Installer.OpenEaApp();
+                Platform.OpenEaApp(_titanfall.GamePath);
             }
             catch (Exception ex)
             {
@@ -659,8 +682,8 @@ namespace BigWalkVRInstaller
             RefreshTitanfallState();
         }
 
-        // the Launch style glows while Tag is pulse and the button is enabled
-        void PulseLaunch(bool pulse) => LaunchButton.Tag = pulse ? "pulse" : null;
+        // the Launch theme glows while the button has the pulse class and is enabled
+        void PulseLaunch(bool pulse) => LaunchButton.Classes.Set("pulse", pulse);
 
         void LaunchNonVr_Click(object sender, RoutedEventArgs e)
         {
@@ -673,14 +696,30 @@ namespace BigWalkVRInstaller
             PulseLaunch(false);
             if (_selectedGame == SelectedGame.Titanfall2)
             {
+                _titanfallLaunching = true;
                 SetTitanfallBusy(true);
                 try
                 {
-                    if (!await ConfirmLaunchPermissions(LaunchPermissions.GetElevatedApps())) return;
+                    if (!Platform.EaSignInStep && !Platform.HasEaApp(_titanfall.GamePath))
+                    {
+                        Titanfall2Installer.LaunchFromSteam();
+                        Status("Titanfall 2 starts normally once to install the EA app. Sign in to EA, close the game, then press Launch in VR again.");
+                        return;
+                    }
+                    if (!await ConfirmLaunchPermissions(Platform.ElevatedApps())) return;
                     await EnsureTitanfallFolderAccess();
-                    Status("Checking headset resolution...");
-                    await Task.Run(() => _titanfall.Play());
-                    Status("Launching Titanfall 2 VR");
+                    OpenLaunchModal("Launching Titanfall 2 VR...", Platform.Titanfall2LaunchHint, stoppable: false);
+                    Status(Platform.EaSignInStep ? "Checking headset resolution..." : "Starting the EA app. Sign in if it asks, then Titanfall 2 starts.");
+                    using (var monitor = await Task.Run(() => _titanfall.Play()))
+                    {
+                        Status("Starting Titanfall 2 VR...");
+                        while (!Platform.HasTitanfall2Window())
+                        {
+                            if (monitor.HasExited) throw new Exception("Titanfall 2 didn't start. Create a crash report and share it on Discord.");
+                            await Task.Delay(500);
+                        }
+                    }
+                    Status("Titanfall 2 VR is running");
                 }
                 catch (Exception ex)
                 {
@@ -688,6 +727,8 @@ namespace BigWalkVRInstaller
                 }
                 finally
                 {
+                    LaunchOverlay.IsVisible = false;
+                    _titanfallLaunching = false;
                     SetTitanfallBusy(false);
                 }
                 return;
@@ -718,15 +759,20 @@ namespace BigWalkVRInstaller
             }
         }
 
+        void OpenLaunchModal(string title, string description, bool stoppable)
+        {
+            LaunchTitle.Text = title;
+            LaunchDescription.Text = description;
+            LaunchDescription.IsVisible = !string.IsNullOrEmpty(description);
+            GenPanel.IsVisible = false;
+            LaunchStopButton.IsVisible = stoppable;
+            LaunchOverlay.IsVisible = true;
+        }
+
         void ShowLaunchModal(string title, string description)
         {
             StopWatcher();
-            LaunchTitle.Text = title;
-            LaunchDescription.Text = description;
-            LaunchDescription.Visibility = string.IsNullOrEmpty(description) ? Visibility.Collapsed : Visibility.Visible;
-            GenPanel.Visibility = Visibility.Collapsed;
-            LaunchOverlay.Visibility = Visibility.Visible;
-
+            OpenLaunchModal(title, description, stoppable: true);
             _watcher = new GameStartupWatcher(_bigWalk.GamePath, new Progress<LaunchPhase>(OnLaunchPhase));
             _watcher.Start();
         }
@@ -736,22 +782,22 @@ namespace BigWalkVRInstaller
             switch (phase)
             {
                 case LaunchPhase.Generating:
-                    GenPanel.Visibility = Visibility.Visible;
-                    GenCheck.Visibility = Visibility.Collapsed;
+                    GenPanel.IsVisible = true;
+                    GenCheck.IsVisible = false;
                     GenTitle.Text = "Doing one-time setup for this game version";
                     GenText.Text = "This can take a minute, please wait.";
-                    GenText.Visibility = Visibility.Visible;
+                    GenText.IsVisible = true;
                     Status("BepInEx is doing one-time setup for this game version");
                     break;
                 case LaunchPhase.GenerationDone:
-                    GenCheck.Visibility = Visibility.Visible;
+                    GenCheck.IsVisible = true;
                     GenTitle.Text = "Setup complete";
-                    GenText.Visibility = Visibility.Collapsed;
+                    GenText.IsVisible = false;
                     Status("One-time setup finished");
                     break;
                 case LaunchPhase.Ready:
                     LaunchTitle.Text = "Big Walk is running";
-                    LaunchDescription.Visibility = Visibility.Collapsed;
+                    LaunchDescription.IsVisible = false;
                     Status("Big Walk is running");
                     break;
                 case LaunchPhase.Exited:
@@ -769,7 +815,7 @@ namespace BigWalkVRInstaller
         void CloseLaunchModal()
         {
             StopWatcher();
-            LaunchOverlay.Visibility = Visibility.Collapsed;
+            LaunchOverlay.IsVisible = false;
         }
 
         void StopWatcher()
@@ -793,19 +839,19 @@ namespace BigWalkVRInstaller
 
         void Channels_Click(object sender, RoutedEventArgs e)
         {
-            var mod = (ModEntry)((FrameworkElement)sender).DataContext;
-            ShowChannels((FrameworkElement)e.OriginalSource, mod.Available, mod.Channel?.id, false,
+            var mod = (ModEntry)((Control)sender).DataContext;
+            ShowChannels((Control)e.Source, mod.Available, mod.Channel?.id, false,
                 channel => SelectChannel(channel, value => _settings.BigWalkChannel = value));
         }
 
         void TitanfallChannels_Click(object sender, RoutedEventArgs e)
         {
             var custom = _titanfall.Record?.custom == true;
-            ShowChannels((FrameworkElement)e.OriginalSource, _titanfallAvailable, _titanfallChannel?.id, custom, async channel =>
+            ShowChannels((Control)e.Source, _titanfallAvailable, _titanfallChannel?.id, custom, async channel =>
             {
                 await SelectChannel(channel, value => _settings.Titanfall2Channel = value);
                 if (custom) await InstallTitanfallPackage();
-            }, InstallTitanfallZip);
+            }, Platform.InDashboard ? null : InstallTitanfallZip);
         }
 
         async Task SelectChannel(ModChannel channel, Action<string> select)
@@ -819,30 +865,28 @@ namespace BigWalkVRInstaller
         async Task InstallTitanfallZip()
         {
             if (!Ready()) return;
-            var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Install from ZIP", Filter = "Mod package (*.zip)|*.zip" };
-            if (dialog.ShowDialog(this) != true) return;
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Install from ZIP",
+                FileTypeFilter = new[] { new FilePickerFileType("Mod package") { Patterns = new[] { "*.zip" } } }
+            });
+            if (files.Count == 0) return;
             if (!await Confirm("Install custom build", "Only install from sources you trust.\n\nSelect a release to replace this custom build.", "Install", danger: false)) return;
-            await InstallTitanfallPackage(dialog.FileName);
+            await InstallTitanfallPackage(files[0].TryGetLocalPath());
         }
 
-        void ShowChannels(FrameworkElement action, ManifestMod available, string current, bool custom, Func<ModChannel, Task> select, Func<Task> installZip = null)
+        void ShowChannels(Control action, ManifestMod available, string current, bool custom, Func<ModChannel, Task> select, Func<Task> installZip = null)
         {
             var menu = CreateChannelMenu(available, current, custom, select, installZip);
             // right aligned under the chevron at the action's right edge
-            menu.PlacementTarget = action;
-            menu.Placement = PlacementMode.Custom;
-            menu.CustomPopupPlacementCallback = (popup, target, offset) =>
-                new[] { new CustomPopupPlacement(new Point(target.Width - popup.Width, target.Height), PopupPrimaryAxis.Horizontal) };
-            menu.IsOpen = true;
+            menu.Placement = PlacementMode.BottomEdgeAlignedRight;
+            menu.Open(action);
         }
 
         // custom installs check no channel
         ContextMenu CreateChannelMenu(ManifestMod available, string current, bool custom, Func<ModChannel, Task> select, Func<Task> installZip)
         {
-            var menu = new ContextMenu
-            {
-                Style = (Style)FindResource("ChannelMenu")
-            };
+            var menu = new ContextMenu { Theme = App.Resource<ControlTheme>("ChannelMenu") };
             if (available != null)
             {
                 menu.Items.Add(ChannelItem($"Stable v{available.version}", "Recommended", !custom && current == null, () => select(null)));
@@ -861,10 +905,10 @@ namespace BigWalkVRInstaller
         MenuItem PackageItem(string title, string detail)
         {
             var header = new StackPanel();
-            header.Children.Add(new TextBlock { Text = title, FontSize = 12.5, FontWeight = FontWeights.SemiBold });
+            header.Children.Add(new TextBlock { Text = title, FontSize = 12.5, FontWeight = FontWeight.SemiBold });
             if (!string.IsNullOrEmpty(detail))
                 header.Children.Add(new TextBlock { Text = detail, FontSize = 11, Foreground = Brush("TextDim"), Margin = new Thickness(0, 1, 0, 0) });
-            return new MenuItem { Header = header };
+            return new MenuItem { Header = header, Theme = App.Resource<ControlTheme>("ChannelMenuItem") };
         }
 
         MenuItem ChannelItem(string title, string detail, bool selected, Func<Task> select)
@@ -881,70 +925,70 @@ namespace BigWalkVRInstaller
 
         async void ChangeGamePath_Click(object sender, RoutedEventArgs e)
         {
-            if (PromptGamePath()) await Refresh();
+            if (await PromptGamePath()) await Refresh();
         }
 
-        bool PromptGamePath()
+        async Task<bool> PromptGamePath()
         {
             var titanfall = _selectedGame == SelectedGame.Titanfall2;
-            using (var dialog = new System.Windows.Forms.FolderBrowserDialog())
+            var current = titanfall ? (_titanfall.HasGame ? _titanfall.GamePath : null) : HasGame ? _bigWalk.GamePath : null;
+            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                dialog.Description = titanfall ? "Select the Titanfall 2 game folder" : "Select the Big Walk game folder";
-                if (titanfall && _titanfall.HasGame) dialog.SelectedPath = _titanfall.GamePath;
-                else if (!titanfall && HasGame) dialog.SelectedPath = _bigWalk.GamePath;
-                if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return false;
+                Title = titanfall ? "Select the Titanfall 2 game folder" : "Select the Big Walk game folder",
+                SuggestedStartLocation = current != null ? await StorageProvider.TryGetFolderFromPathAsync(current) : null
+            });
+            if (folders.Count == 0) return false;
 
-                try
-                {
-                    if (titanfall) _titanfall.SetGamePath(dialog.SelectedPath);
-                    else _bigWalk.SetGamePath(dialog.SelectedPath);
-                    Status($"Game folder set to {(titanfall ? _titanfall.GamePath : _bigWalk.GamePath)}");
-                    return true;
-                }
-                catch (Exception ex)
-                {
-                    Status(ex.Message, true);
-                    return false;
-                }
+            try
+            {
+                if (titanfall) _titanfall.SetGamePath(folders[0].TryGetLocalPath());
+                else _bigWalk.SetGamePath(folders[0].TryGetLocalPath());
+                Status($"Game folder set to {(titanfall ? _titanfall.GamePath : _bigWalk.GamePath)}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Status(ex.Message, true);
+                return false;
             }
         }
 
         void OpenGameFolder_Click(object sender, RoutedEventArgs e) => Open(() =>
-            GameLauncher.OpenFolder(_selectedGame == SelectedGame.Titanfall2 ? _titanfall.GamePath : _bigWalk.GamePath));
+            Platform.OpenFolder(_selectedGame == SelectedGame.Titanfall2 ? _titanfall.GamePath : _bigWalk.GamePath));
 
         void TitanfallSaves_Click(object sender, RoutedEventArgs e) =>
-            ShowTitanfallSaves(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+            ShowTitanfallSaves(Platform.Titanfall2AppData(_titanfall.GamePath));
 
         void ShowTitanfallSaves(string localAppData)
         {
             TitanfallVrSaveStatus.Text = SaveStatusText(Titanfall2Installer.GetCampaignSaveStatus(Titanfall2Installer.SaveDirectory(localAppData)));
             InstallerView.IsEnabled = false;
-            TitanfallSavesOverlay.Visibility = Visibility.Visible;
+            TitanfallSavesOverlay.IsVisible = true;
             TitanfallSavesCloseButton.Focus();
         }
 
         void CloseTitanfallSaves_Click(object sender, RoutedEventArgs e)
         {
-            TitanfallSavesOverlay.Visibility = Visibility.Collapsed;
+            TitanfallSavesOverlay.IsVisible = false;
             InstallerView.IsEnabled = true;
             TitanfallSavesButton.Focus();
         }
 
         void Changelog_Click(object sender, RoutedEventArgs e)
         {
-            var mod = (ModEntry)((FrameworkContentElement)sender).DataContext;
-            ShowChangelog((IInputElement)sender, mod.Available, mod.Name, mod.InstalledVersion, mod.Remote.version,
+            var mod = (ModEntry)((Control)sender).DataContext;
+            ShowChangelog((Control)sender, mod.Available, mod.Name, mod.InstalledVersion, mod.Remote.version,
                 mod.CanUpdate && !mod.Busy ? mod.UpdateLabel : null, () => InstallMod(mod));
         }
 
         void Repository_Click(object sender, RoutedEventArgs e)
         {
-            var mod = (ModEntry)((FrameworkContentElement)sender).DataContext;
-            Open(() => GameLauncher.OpenUrl(mod.Remote.repository));
+            var mod = (ModEntry)((Control)sender).DataContext;
+            Open(() => Platform.OpenUrl(mod.Remote.repository));
         }
 
         // null updateLabel hides the update action
-        void ShowChangelog(IInputElement source, ManifestMod available, string name, string installedVersion, string latestVersion, string updateLabel, Func<Task> update)
+        void ShowChangelog(Control source, ManifestMod available, string name, string installedVersion, string latestVersion, string updateLabel, Func<Task> update)
         {
             _changelogLink = source;
             _changelogUpdate = update;
@@ -953,15 +997,15 @@ namespace BigWalkVRInstaller
                 : updateLabel != null ? $"v{installedVersion} → v{latestVersion}" : $"Installed v{installedVersion}";
             ChangelogList.ItemsSource = available.Changelog(installedVersion);
             ChangelogUpdateButton.Content = updateLabel;
-            ChangelogUpdateButton.Visibility = updateLabel != null ? Visibility.Visible : Visibility.Collapsed;
+            ChangelogUpdateButton.IsVisible = updateLabel != null;
             InstallerView.IsEnabled = false;
-            ChangelogOverlay.Visibility = Visibility.Visible;
+            ChangelogOverlay.IsVisible = true;
             ChangelogCloseButton.Focus();
         }
 
         void CloseChangelog()
         {
-            ChangelogOverlay.Visibility = Visibility.Collapsed;
+            ChangelogOverlay.IsVisible = false;
             InstallerView.IsEnabled = true;
             _changelogLink.Focus();
         }
@@ -979,26 +1023,26 @@ namespace BigWalkVRInstaller
 
         void OpenTitanfallSaves_Click(object sender, RoutedEventArgs e) => Open(() =>
         {
-            var path = Titanfall2Installer.SaveDirectory(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+            var path = Titanfall2Installer.SaveDirectory(Platform.Titanfall2AppData(_titanfall.GamePath));
             Directory.CreateDirectory(path);
-            GameLauncher.OpenFolder(path);
+            Platform.OpenFolder(path);
         });
 
         void OpenModLogs_Click(object sender, RoutedEventArgs e) => Open(() =>
         {
             var log = Path.Combine(_bigWalk.GamePath, "BepInEx", "LogOutput.log");
-            if (File.Exists(log)) GameLauncher.OpenUrl(log);
-            else GameLauncher.OpenFolder(Path.Combine(_bigWalk.GamePath, "BepInEx"));
+            if (File.Exists(log)) Platform.OpenFile(log);
+            else Platform.OpenFolder(Path.Combine(_bigWalk.GamePath, "BepInEx"));
         });
 
-        void OpenDiscord_Click(object sender, RoutedEventArgs e) => Open(() => GameLauncher.OpenUrl(DiscordUrl));
+        void OpenDiscord_Click(object sender, RoutedEventArgs e) => Open(() => Platform.OpenUrl(DiscordUrl));
         async void OpenSupport_Click(object sender, RoutedEventArgs e)
         {
             // let the confetti show before the browser takes focus
             await Task.Delay(300);
-            Open(() => GameLauncher.OpenUrl(SupportUrl));
+            Open(() => Platform.OpenUrl(SupportUrl));
         }
-        void OpenRepo_Click(object sender, RoutedEventArgs e) => Open(() => GameLauncher.OpenUrl(RepoUrl));
+        void OpenRepo_Click(object sender, RoutedEventArgs e) => Open(() => Platform.OpenUrl(RepoUrl));
         async void CreateCrashReport_Click(object sender, RoutedEventArgs e)
         {
             if (_selectedGame == SelectedGame.Titanfall2)
@@ -1006,7 +1050,7 @@ namespace BigWalkVRInstaller
             else await PromptCrashReport("Create crash report");
         }
 
-        Task PromptCrashReport(string title) => PromptCrashReport(title, "the BepInEx and Unity logs", () => CrashReportService.Create(_bigWalk.GamePath));
+        Task PromptCrashReport(string title) => PromptCrashReport(title, "the BepInEx and Unity logs and saved crash diagnostics", () => CrashReportService.Create(_bigWalk.GamePath));
 
         async Task PromptCrashReport(string title, string contents, Func<string> create)
         {
@@ -1016,11 +1060,11 @@ namespace BigWalkVRInstaller
 
             try
             {
-                GameLauncher.SelectFile(create());
+                Platform.RevealFile(create());
                 Status("Crash report created on the Desktop.");
                 if (await Confirm("Crash report ready",
                     "The ZIP is selected in Explorer. You can send it in the #support channel on the Discord.",
-                    "Open Discord", false)) GameLauncher.OpenUrl(DiscordUrl);
+                    "Open Discord", false)) Platform.OpenUrl(DiscordUrl);
             }
             catch (Exception ex)
             {
@@ -1043,7 +1087,7 @@ namespace BigWalkVRInstaller
             {
                 Status("Downloading installer update...");
                 await SelfUpdater.ApplyUpdate(_selfUpdate);
-                Application.Current.Shutdown();
+                Close();
             }
             catch (Exception ex)
             {
@@ -1053,14 +1097,17 @@ namespace BigWalkVRInstaller
             }
         }
 
+        // IsCheckedChanged also fires for the pill that was unchecked
         void Nav_Checked(object sender, RoutedEventArgs e)
         {
-            if (InstallView == null) return;
-            InstallView.Visibility = NavInstall.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            NewsView.Visibility = NavNews.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            AddonsView.Visibility = NavAddons.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            LogsView.Visibility = NavLogs.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            if (NavNews.IsChecked == true) MarkNewsSeen();
+            // the group unchecks the previous pill after this event, so go by the sender
+            var nav = (RadioButton)sender;
+            if (nav.IsChecked != true) return;
+            InstallView.IsVisible = nav == NavInstall;
+            NewsView.IsVisible = nav == NavNews;
+            AddonsView.IsVisible = nav == NavAddons;
+            LogsView.IsVisible = nav == NavLogs;
+            if (nav == NavNews) MarkNewsSeen();
         }
 
         void MarkNewsSeen()
@@ -1074,12 +1121,13 @@ namespace BigWalkVRInstaller
 
         void NewsTeaser_Click(object sender, RoutedEventArgs e) => NavNews.IsChecked = true;
 
-        void TextLink_Click(object sender, RoutedEventArgs e) => Open(() => GameLauncher.OpenUrl(((Hyperlink)e.OriginalSource).NavigateUri.AbsoluteUri));
+        void TextLink_Click(object sender, RoutedEventArgs e) => Open(() => Platform.OpenUrl(((LinkRun)e.Source).Uri.AbsoluteUri));
 
         void NewsScroll_ScrollChanged(object sender, ScrollChangedEventArgs e)
         {
-            NewsTopFade.Visibility = e.VerticalOffset > 0 ? Visibility.Visible : Visibility.Collapsed;
-            NewsBottomFade.Visibility = e.VerticalOffset < e.ExtentHeight - e.ViewportHeight ? Visibility.Visible : Visibility.Collapsed;
+            var scroll = (ScrollViewer)sender;
+            NewsTopFade.IsVisible = scroll.Offset.Y > 0;
+            NewsBottomFade.IsVisible = scroll.Offset.Y < scroll.Extent.Height - scroll.Viewport.Height;
         }
 
         void AcknowledgeAddons_Click(object sender, RoutedEventArgs e)
@@ -1098,15 +1146,16 @@ namespace BigWalkVRInstaller
             ConfirmText.Text = text;
             ConfirmOk.Content = okLabel;
             ConfirmCancel.Content = cancelLabel;
-            ConfirmOk.Style = (Style)FindResource(danger ? "Danger" : "Primary");
-            ConfirmOverlay.Visibility = Visibility.Visible;
+            ConfirmCancel.IsVisible = cancelLabel != null;
+            ConfirmOk.Theme = App.Resource<ControlTheme>(danger ? "Danger" : "Primary");
+            ConfirmOverlay.IsVisible = true;
             _confirm = new TaskCompletionSource<bool>();
             return _confirm.Task;
         }
 
         void CloseConfirm(bool result)
         {
-            ConfirmOverlay.Visibility = Visibility.Collapsed;
+            ConfirmOverlay.IsVisible = false;
             var confirm = _confirm;
             _confirm = null;
             confirm?.TrySetResult(result);
@@ -1115,32 +1164,38 @@ namespace BigWalkVRInstaller
         void ConfirmOk_Click(object sender, RoutedEventArgs e) => CloseConfirm(true);
         void ConfirmCancel_Click(object sender, RoutedEventArgs e) => CloseConfirm(false);
 
-        void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key != System.Windows.Input.Key.Escape) return;
+            if (e.Key != Key.Escape) return;
             if (_confirm != null)
             {
                 CloseConfirm(false);
                 e.Handled = true;
                 return;
             }
-            if (TitanfallSavesOverlay.Visibility == Visibility.Visible)
+            if (TitanfallSavesOverlay.IsVisible)
             {
                 CloseTitanfallSaves_Click(sender, e);
                 e.Handled = true;
                 return;
             }
-            if (ChangelogOverlay.Visibility == Visibility.Visible)
+            if (ChangelogOverlay.IsVisible)
             {
                 CloseChangelog();
                 e.Handled = true;
                 return;
             }
-            if (_selectedGame != SelectedGame.None && LaunchOverlay.Visibility != Visibility.Visible)
+            if (_selectedGame != SelectedGame.None && !LaunchOverlay.IsVisible)
             {
                 ShowGameSelection();
                 e.Handled = true;
             }
+        }
+
+        // the caption drags the window like a native title bar, also under the overlays
+        void Window_PointerPressed(object sender, PointerPressedEventArgs e)
+        {
+            if (e.GetPosition(this).Y < CaptionHeight && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
         }
 
         void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

@@ -42,7 +42,7 @@ $manifestPath = Join-Path $local "manifest.json"
 Write-Utf8 $manifestPath (($manifest | ConvertTo-Json -Depth 10) + "`n")
 
 Write-Host "building CircuitLord's VR Mod Installer..."
-dotnet build (Join-Path $PublicDir "src\Installer\CircuitLordVRModInstaller.csproj") -c Release -v minimal
+dotnet build (Join-Path $PublicDir "src\Installer\CircuitLordVRModInstaller.csproj") -f net48 -c Release -v minimal
 if ($LASTEXITCODE -ne 0) { throw "installer build failed" }
 $env:CIRCUITLORD_LOCAL_MANIFEST = $manifestPath
 Start-Process (Join-Path $PublicDir "src\Installer\bin\Release\net48\CircuitLordVRModInstaller.exe")

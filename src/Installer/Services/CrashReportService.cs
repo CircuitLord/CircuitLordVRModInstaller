@@ -27,7 +27,7 @@ namespace BigWalkVRInstaller.Services
 
     public static class CrashReportService
     {
-        public static string Create(string gamePath)
+        public static string Create(string gamePath, string outputDirectory = null)
         {
             var logs = new Dictionary<string, string>
             {
@@ -37,12 +37,33 @@ namespace BigWalkVRInstaller.Services
                     "AppData", "LocalLow", "House House", "Big Walk", "Player.log")
             };
 
+            // unity's crash handler keeps the crashing session's log and stack, the live Player.log is replaced on relaunch
+            var crashes = new DirectoryInfo(Path.Combine(Path.GetTempPath(), "House House", "Big Walk", "Crashes"));
+            var crash = crashes.Exists ? crashes.GetDirectories().OrderByDescending(candidate => candidate.LastWriteTimeUtc).FirstOrDefault() : null;
+            if (crash != null)
+                foreach (var name in new[] { "error.log", "Player.log" })
+                    logs["UnityCrash/" + name] = Path.Combine(crash.FullName, name);
+
+            var sessions = Sessions(Path.Combine(gamePath, "BepInEx", "crashes"));
+            var session = NewestIncident(sessions);
+            if (session != null) AddSessionFiles(logs, session, "Capture");
+            var latest = sessions.FirstOrDefault();
+            if (latest != null) AddSessionFiles(logs, latest, "LatestSession");
+
             if (!logs.Any(log => File.Exists(log.Value))) throw new Exception("No Big Walk log files were found.");
-            var reportPath = DesktopReportPath("BigWalkVR");
+            var crashEvents = Platform.CrashEvents("Big Walk.exe");
+            var reportPath = ReportPath(outputDirectory ?? Platform.CrashReportDirectory(), "BigWalkVR");
             using (var stream = File.Create(reportPath))
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
+            {
                 foreach (var log in logs)
                     if (File.Exists(log.Value)) AddFile(archive, log.Value, log.Key);
+                if (crashEvents != null)
+                {
+                    var entry = archive.CreateEntry("WindowsCrashEvents.txt", CompressionLevel.Optimal);
+                    using (var writer = new StreamWriter(entry.Open())) writer.Write(crashEvents);
+                }
+            }
             return reportPath;
         }
 
@@ -51,10 +72,8 @@ namespace BigWalkVRInstaller.Services
         {
             var profile = Path.Combine(gamePath, "TF2VR");
             var files = new Dictionary<string, string>();
-            var captures = Path.Combine(profile, "crashes");
-            var sessions = Directory.Exists(captures) ? new DirectoryInfo(captures).GetDirectories() : Array.Empty<DirectoryInfo>();
-            var session = sessions.Where(candidate => File.Exists(Path.Combine(candidate.FullName, "incident.txt")))
-                .OrderByDescending(candidate => candidate.Name, StringComparer.Ordinal).FirstOrDefault();
+            var sessions = Sessions(Path.Combine(profile, "crashes"));
+            var session = NewestIncident(sessions);
             string capturedHash = null;
             if (session != null)
             {
@@ -69,10 +88,16 @@ namespace BigWalkVRInstaller.Services
                 var path = Path.Combine(data, name);
                 if (File.Exists(path)) files["Titanfall2VR/" + name] = path;
             }
-            var latest = sessions.OrderByDescending(candidate => candidate.Name, StringComparer.Ordinal).FirstOrDefault();
+            var latest = sessions.FirstOrDefault();
             if (latest != null) AddSessionFiles(files, latest, "LatestSession");
             var launcherLog = Path.Combine(profile, "launcher.txt");
             if (File.Exists(launcherLog)) files["Launcher/launcher.txt"] = launcherLog;
+            // the Steam Frame launcher's output, with its EA app and Proton errors
+            foreach (var name in new[] { "launch.log", "game_run.log", "ea_run.log" })
+            {
+                var path = Path.Combine(profile, "frame", name);
+                if (File.Exists(path)) files["Frame/" + name] = path;
+            }
             if (files.Count == 0) throw new Exception("No Titanfall 2 VR crash files were found.");
 
             var record = OwnedFileStore.Read(gamePath, "Titanfall2VR");
@@ -91,8 +116,7 @@ namespace BigWalkVRInstaller.Services
                 latestSession = latest?.Name
             };
 
-            var directory = outputDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            var reportPath = Path.Combine(directory, $"Titanfall2VR-CrashReport-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+            var reportPath = ReportPath(outputDirectory ?? Platform.CrashReportDirectory(), "Titanfall2VR");
             using (var stream = File.Create(reportPath))
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
             {
@@ -103,13 +127,18 @@ namespace BigWalkVRInstaller.Services
             return reportPath;
         }
 
-        static string DesktopReportPath(string name) => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-            $"{name}-CrashReport-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+        static string ReportPath(string directory, string name) => Path.Combine(directory, $"{name}-CrashReport-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+
+        // crash monitor sessions, newest first by their timestamp names
+        static DirectoryInfo[] Sessions(string directory) => Directory.Exists(directory)
+            ? new DirectoryInfo(directory).GetDirectories().OrderByDescending(candidate => candidate.Name, StringComparer.Ordinal).ToArray()
+            : Array.Empty<DirectoryInfo>();
+
+        static DirectoryInfo NewestIncident(DirectoryInfo[] sessions) => sessions.FirstOrDefault(candidate => File.Exists(Path.Combine(candidate.FullName, "incident.txt")));
 
         static void AddSessionFiles(IDictionary<string, string> files, DirectoryInfo session, string entryDirectory)
         {
-            var names = new HashSet<string> { "session.json", "monitor.txt", "incident.txt", "capture.txt", "stacks.txt", "stderr.txt", "diagnostics.txt", "exceptions.txt", "launcher.txt", "memory.txt", "engine.txt", "events.txt", "runtime.txt", "frames.csv", "northstar.txt" };
+            var names = new HashSet<string> { "session.json", "monitor.txt", "incident.txt", "capture.txt", "stacks.txt", "stderr.txt", "diagnostics.txt", "exceptions.txt", "launcher.txt", "memory.txt", "engine.txt", "events.txt", "runtime.txt", "frames.csv", "northstar.txt", "LogOutput.log", "Player.log" };
             foreach (var file in session.EnumerateFiles("*", SearchOption.AllDirectories).Where(file => names.Contains(file.Name)))
                 files[entryDirectory + "/" + file.FullName.Substring(session.FullName.Length + 1).Replace('\\', '/')] = file.FullName;
         }

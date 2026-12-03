@@ -17,7 +17,10 @@ namespace BigWalkVRInstaller.Services
 
         static RepoClient()
         {
+#if NETFRAMEWORK
+            // .NET Framework leaves TLS 1.2 to the OS default, which older Windows lacks
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+#endif
             Http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
             Http.DefaultRequestHeaders.UserAgent.ParseAdd("CircuitLordVRModInstaller");
         }
@@ -34,7 +37,7 @@ namespace BigWalkVRInstaller.Services
                 json = await Http.GetStringAsync(bust);
             }
             var manifest = JsonUtil.Deserialize<Manifest>(json);
-            if (manifest?.schemaVersion != 3 || manifest.bepinex == null || manifest.mods == null || manifest.titanfall2addons == null) throw new Exception("invalid manifest schema");
+            if (manifest?.schemaVersion != 4 || manifest.bepinex == null || manifest.mods == null || manifest.titanfall2addons == null) throw new Exception("invalid manifest schema");
             return manifest;
         }
 
