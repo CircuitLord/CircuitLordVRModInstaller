@@ -24,7 +24,15 @@ namespace InstallerValidation
     {
 
         [STAThread]
-        static int Main(string[] args) => args.Length == 0 ? Validate() : args[0] == "apply" ? FakeAssetPatcher(args) : FakeMonitor(args);
+        static int Main(string[] args) => args.Length == 0 ? Validate() : args[0] == "apply" ? FakeAssetPatcher(args) : args[0] == "texture-streaming" ? PatchGameTextures(args[1]) : FakeMonitor(args);
+
+        // manual run against a real Big Walk install
+        static int PatchGameTextures(string game)
+        {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            Console.WriteLine($"{TextureStreamingPatcher.Apply(game)} in {timer.Elapsed.TotalSeconds:0.0} s");
+            return 0;
+        }
 
         static int FakeMonitor(string[] args)
         {
@@ -77,6 +85,7 @@ namespace InstallerValidation
                 File.WriteAllText(Path.Combine(root, "NorthstarLauncher.exe"), "standard-launcher");
                 File.WriteAllText(Path.Combine(root, "R2Northstar", "Northstar.dll"), "standard-profile");
 
+                ValidateTextureStreaming(root);
                 ValidateManifestChannels();
                 ValidateSelfUpdate();
                 ValidateChangelog();
@@ -642,6 +651,79 @@ namespace InstallerValidation
             Assert(!overlay.IsVisible, "saves modal did not close");
             Assert(window.FindControl<Grid>("InstallerView").IsEnabled, "closing saves modal left launch controls disabled");
             window.Close();
+        }
+
+        static void ValidateTextureStreaming(string root)
+        {
+            var game = Path.Combine(root, "TextureStreaming");
+            var data = Path.Combine(game, GameLocator.DataDir);
+            var rules = Path.Combine(game, "BepInEx", "plugins", "BigWalkVR", "texture-streaming.json");
+            Directory.CreateDirectory(data);
+            Directory.CreateDirectory(Path.GetDirectoryName(rules));
+            var bundlePath = Path.Combine(data, "data.unity3d");
+            // one LZ4 block holding "abababab" from a match, then the literals "XY\0Z\0"
+            var block = new byte[] { 0x22, (byte)'a', (byte)'b', 2, 0, 0x50, (byte)'X', (byte)'Y', 0, (byte)'Z', 0 };
+            File.WriteAllBytes(bundlePath, UnityFsBundle(block, 13, ("first", 10), ("Resources/second", 3)));
+            string hash;
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                hash = string.Concat(sha.ComputeHash(File.ReadAllBytes(bundlePath)).Select(b => b.ToString("x2")));
+
+            File.WriteAllText(rules, $"{{\"bundleSize\":{new FileInfo(bundlePath).Length + 1},\"bundleSha256\":\"{hash}\",\"files\":[]}}");
+            Assert(TextureStreamingPatcher.Apply(game) == TextureStreamingResult.UnsupportedGameVersion, "mismatched bundle was patched");
+            File.WriteAllText(rules, $"{{\"bundleSize\":{new FileInfo(bundlePath).Length},\"bundleSha256\":\"{hash}\",\"files\":[{{\"path\":\"first\",\"flags\":[]}},{{\"path\":\"Resources/second\",\"flags\":[0,2]}}]}}");
+            Assert(TextureStreamingPatcher.Apply(game) == TextureStreamingResult.Patched, "bundle was not patched");
+            Assert(Encoding.ASCII.GetString(File.ReadAllBytes(Path.Combine(data, "first"))) == "ababababXY", "unpacked node incorrect");
+            Assert(File.ReadAllBytes(Path.Combine(data, "Resources", "second")).SequenceEqual(new byte[] { 1, (byte)'Z', 1 }), "streaming flags not set");
+            Assert(!File.Exists(bundlePath), "bundle kept after unpacking");
+            Assert(TextureStreamingPatcher.Apply(game) == TextureStreamingResult.AlreadyPatched, "patched game was patched again");
+            Assert(TextureStreamingPatcher.Remove(game), "removal did not ask for verification");
+            Assert(!File.Exists(Path.Combine(data, "first")) && !File.Exists(Path.Combine(data, "Resources", "second")), "unpacked files kept after removal");
+            Assert(!TextureStreamingPatcher.Remove(game), "second removal asked for verification");
+            Console.WriteLine("validated texture streaming patch");
+        }
+
+        static byte[] UnityFsBundle(byte[] lz4Block, int uncompressedSize, params (string path, long size)[] nodes)
+        {
+            var info = new MemoryStream();
+            info.Write(new byte[16], 0, 16);
+            WriteBigEndian(info, 1, 4);
+            WriteBigEndian(info, uncompressedSize, 4);
+            WriteBigEndian(info, lz4Block.Length, 4);
+            WriteBigEndian(info, 2, 2);
+            WriteBigEndian(info, nodes.Length, 4);
+            long offset = 0;
+            foreach (var (path, size) in nodes)
+            {
+                WriteBigEndian(info, offset, 8);
+                WriteBigEndian(info, size, 8);
+                WriteBigEndian(info, 4, 4);
+                var name = Encoding.UTF8.GetBytes(path + "\0");
+                info.Write(name, 0, name.Length);
+                offset += size;
+            }
+
+            var bundle = new MemoryStream();
+            var header = Encoding.UTF8.GetBytes("UnityFS\0");
+            bundle.Write(header, 0, header.Length);
+            WriteBigEndian(bundle, 8, 4);
+            var versions = Encoding.UTF8.GetBytes("5.x.x\06000.3.17\0");
+            bundle.Write(versions, 0, versions.Length);
+            WriteBigEndian(bundle, 0, 8);
+            WriteBigEndian(bundle, info.Length, 4);
+            WriteBigEndian(bundle, info.Length, 4);
+            WriteBigEndian(bundle, 0x240, 4);
+            bundle.SetLength((bundle.Length + 15) / 16 * 16);
+            bundle.Position = bundle.Length;
+            info.WriteTo(bundle);
+            bundle.SetLength((bundle.Length + 15) / 16 * 16);
+            bundle.Position = bundle.Length;
+            bundle.Write(lz4Block, 0, lz4Block.Length);
+            return bundle.ToArray();
+        }
+
+        static void WriteBigEndian(Stream stream, long value, int bytes)
+        {
+            for (int i = bytes - 1; i >= 0; i--) stream.WriteByte((byte)(value >> (i * 8)));
         }
 
         static void ValidateBigWalkCrashReport(string root)

@@ -414,6 +414,11 @@ namespace BigWalkVRInstaller
                 mod.Progress = 1;
                 if (titanfall) await Task.Run(() => _titanfall.InstallAddon(mod.Remote, bytes));
                 else await Task.Run(() => _bigWalk.InstallMod(mod.Remote, bytes, mod.Channel?.id));
+                if (!titanfall && _bigWalk.NeedsTexturePatch)
+                {
+                    mod.BusyText = "Optimizing textures...";
+                    if (ReportTexturePatch(await Task.Run(() => _bigWalk.PatchTextures()))) return;
+                }
                 Status($"{mod.Name} v{mod.Remote.version} installed");
                 if (!titanfall) PulseLaunch(true);
             }
@@ -439,7 +444,12 @@ namespace BigWalkVRInstaller
             try
             {
                 if (titanfall) _titanfall.UninstallAddon(mod.Id);
-                else _bigWalk.UninstallMod(mod.Id);
+                else if (_bigWalk.UninstallMod(mod.Id))
+                {
+                    Status($"{mod.Name} removed. {VerifyGameFiles}");
+                    await Refresh();
+                    return;
+                }
                 Status($"{mod.Name} removed");
             }
             catch (Exception ex)
@@ -486,8 +496,7 @@ namespace BigWalkVRInstaller
 
             try
             {
-                _bigWalk.RestoreVanilla();
-                Status("Big Walk is back to vanilla");
+                Status(_bigWalk.RestoreVanilla() ? $"Mods removed. {VerifyGameFiles}" : "Big Walk is back to vanilla");
             }
             catch (Exception ex)
             {
@@ -690,10 +699,46 @@ namespace BigWalkVRInstaller
         // the Launch theme glows while the button has the pulse class and is enabled
         void PulseLaunch(bool pulse) => LaunchButton.Classes.Set("pulse", pulse);
 
-        void LaunchNonVr_Click(object sender, RoutedEventArgs e)
+        async void LaunchNonVr_Click(object sender, RoutedEventArgs e)
         {
             PulseLaunch(false);
+            if (!await PatchTexturesBeforeLaunch()) return;
             Launch(() => _bigWalk.PlayNonVr(), "Launching Big Walk in Non-VR mode", "");
+        }
+
+        const string VerifyGameFiles = "Verify Big Walk's game files in Steam before playing.";
+
+        // game updates and verification restore data.unity3d
+        async Task<bool> PatchTexturesBeforeLaunch()
+        {
+            if (!_bigWalk.NeedsTexturePatch) return true;
+            OpenLaunchModal("Optimizing textures...", "One time after a game update. This can take a minute.", stoppable: false);
+            try
+            {
+                ReportTexturePatch(await Task.Run(() => _bigWalk.PatchTextures()));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Status($"Texture optimization failed: {ex.Message}", true);
+                return false;
+            }
+            finally
+            {
+                LaunchOverlay.IsVisible = false;
+            }
+        }
+
+        // returns true when it reported a reason texture streaming is off
+        bool ReportTexturePatch(TextureStreamingResult result)
+        {
+            if (result == TextureStreamingResult.NotEnoughDisk)
+                Status("Texture streaming needs about 6 GB free on the Big Walk drive. It turns on at the next launch with enough space.", true);
+            else if (result == TextureStreamingResult.UnsupportedGameVersion)
+                Status("Texture streaming is off until Big Walk VR supports this game update.");
+            else
+                return false;
+            return true;
         }
 
         async void Launch_Click(object sender, RoutedEventArgs e)
@@ -739,6 +784,7 @@ namespace BigWalkVRInstaller
                 return;
             }
 
+            if (!await PatchTexturesBeforeLaunch()) return;
             Launch(() => _bigWalk.Play(), "Launching Big Walk in VR", "Make sure your VR runtime is running and your headset is connected.");
         }
 

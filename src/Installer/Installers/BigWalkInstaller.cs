@@ -32,14 +32,25 @@ namespace BigWalkVRInstaller.Installers
 
         public void InstallMod(ManifestMod mod, byte[] package, string channel) => PackageInstaller.Install(GamePath, mod, package, channel);
 
-        public void UninstallMod(string id) => PackageInstaller.Uninstall(GamePath, id);
+        public bool NeedsTexturePatch => HasGame && TextureStreamingPatcher.NeedsPatch(GamePath);
+
+        public TextureStreamingResult PatchTextures() => TextureStreamingPatcher.Apply(GamePath);
+
+        // returns true when Steam needs to verify the game files
+        public bool UninstallMod(string id)
+        {
+            PackageInstaller.Uninstall(GamePath, id);
+            return id == "BigWalkVR" && TextureStreamingPatcher.Remove(GamePath);
+        }
 
         public LoaderMigrationResult InstallLoader(byte[] package) => BepInExInstaller.Extract(GamePath, package);
 
-        public void RestoreVanilla()
+        // returns true when Steam needs to verify the game files
+        public bool RestoreVanilla()
         {
             foreach (var record in PackageInstaller.ReadRecords(GamePath)) PackageInstaller.Uninstall(GamePath, record.id);
             BepInExInstaller.Remove(GamePath);
+            return TextureStreamingPatcher.Remove(GamePath);
         }
 
         public void Uninstall() => RestoreVanilla();
