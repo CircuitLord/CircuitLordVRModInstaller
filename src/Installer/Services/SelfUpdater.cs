@@ -18,6 +18,6 @@ namespace BigWalkVRInstaller.Services
 
         // the caller closes the app afterwards
         public static async Task ApplyUpdate(ReleaseInfo release, IProgress<double> progress = null) =>
-            Platform.ApplyUpdate(await RepoClient.Download(release.url, release.sha256, progress));
+            Platform.ApplyUpdate(release, await RepoClient.Download(release.url, release.sha256, progress));
     }
 }

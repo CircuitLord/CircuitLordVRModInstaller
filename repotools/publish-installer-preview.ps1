@@ -12,9 +12,9 @@ $version = ([version](Get-Item $SetupAsset).VersionInfo.FileVersion).ToString(3)
 $tag = "vr-mods-installer-v$version"
 if ($NoPush) {
     Write-Host "prepared installer v$version"
-    foreach ($asset in @($SetupAsset, $LinuxAsset)) { Write-Host "release URL: $(Release-AssetUrl $tag (Split-Path $asset -Leaf))" }
+    foreach ($asset in @($SetupAsset, $WindowsAppAsset, $LinuxAsset)) { Write-Host "release URL: $(Release-AssetUrl $tag (Split-Path $asset -Leaf))" }
     return
 }
 
-Publish-ReleaseAsset -Path @($SetupAsset, $LinuxAsset) -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Notes "Preview release of CircuitLord's multi-game VR mod installer." -Replace -Prerelease
+Publish-ReleaseAsset -Path @($SetupAsset, $WindowsAppAsset, $LinuxAsset) -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Notes "Preview release of CircuitLord's multi-game VR mod installer." -Replace -Prerelease
 Write-Host "published installer v$version to $tag"

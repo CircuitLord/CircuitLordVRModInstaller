@@ -15,6 +15,8 @@ Write-Host "building Windows setup..."
 dotnet build (Join-Path $PublicDir "src\Setup\Setup.csproj") -c Release -v minimal @versionArguments
 if ($LASTEXITCODE -ne 0) { throw "setup build failed" }
 Copy-Item (Join-Path $PublicDir "src\Setup\bin\Release\net48\CircuitLordVRModInstallerSetup.exe") $SetupAsset
+# the app the setup embeds, which installed apps update from
+Copy-Item (Join-Path $PublicDir "src\Setup\obj\Release\net48\app.zip") $WindowsAppAsset
 
 Write-Host "building Steam Frame binary..."
 $linux = Join-Path $env:TEMP "circuitlord-linux-$PID"
@@ -24,4 +26,5 @@ Copy-Item (Join-Path $linux "CircuitLordVRModInstaller") $LinuxAsset
 Remove-Item $linux -Recurse -Force
 
 Write-Host "built $SetupAsset"
+Write-Host "built $WindowsAppAsset"
 Write-Host "built $LinuxAsset"

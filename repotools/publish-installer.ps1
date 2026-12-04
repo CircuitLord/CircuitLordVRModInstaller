@@ -4,7 +4,7 @@ param(
     [switch]$NoPush
 )
 
-# release tag v<version>, manifest-v4.json installer and installerLinux point at its assets
+# release tag v<version>, manifest-v4.json installer, installerWindows and installerLinux point at its assets
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
 
@@ -29,9 +29,10 @@ function Release-Info([string]$Path) {
 # old installers update from installer, so it must stay the setup exe
 $manifest = [ordered]@{}
 foreach ($property in (Read-Manifest).PSObject.Properties) {
-    if ($property.Name -eq "installerLinux") { continue }
+    if ($property.Name -in @("installerWindows", "installerLinux")) { continue }
     if ($property.Name -ne "installer") { $manifest[$property.Name] = $property.Value; continue }
     $manifest.installer = Release-Info $SetupAsset
+    $manifest.installerWindows = Release-Info $WindowsAppAsset
     $manifest.installerLinux = Release-Info $LinuxAsset
 }
 Write-Manifest ([pscustomobject]$manifest)
@@ -43,10 +44,10 @@ if ($Legacy) {
 
 if ($NoPush) {
     Write-Host "prepared installer v$version, manifests updated"
-    foreach ($asset in @($SetupAsset, $LinuxAsset)) { Write-Host "release URL: $(Release-AssetUrl $tag (Split-Path $asset -Leaf))" }
+    foreach ($asset in @($SetupAsset, $WindowsAppAsset, $LinuxAsset)) { Write-Host "release URL: $(Release-AssetUrl $tag (Split-Path $asset -Leaf))" }
     return
 }
 
-Publish-ReleaseAsset -Path @($SetupAsset, $LinuxAsset) -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Notes "Windows: download CircuitLordVRModInstaller.exe. Steam Frame: CircuitLordVRModInstaller-linux-arm64." -Latest:$Legacy
+Publish-ReleaseAsset -Path @($SetupAsset, $WindowsAppAsset, $LinuxAsset) -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Notes "Windows: download CircuitLordVRModInstaller.exe. Steam Frame: CircuitLordVRModInstaller-linux-arm64." -Latest:$Legacy
 Commit-Manifest "release installer $version"
 Write-Host "published installer v$version"

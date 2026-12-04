@@ -397,14 +397,15 @@ namespace InstallerValidation
             Assert(manifest.Titanfall2Package(false).version == "1.0.0" && manifest.Titanfall2Package(true).version == "1.0.39", "PCVR and Steam Frame packages were mixed up");
         }
 
-        // Windows updates through the setup in installer, installerLinux is the Steam Frame binary
+        // Windows updates from the app zip in installerWindows, installer is the setup for 2.0.9 and older, installerLinux is the Steam Frame binary
         static void ValidateSelfUpdate()
         {
-            Manifest Parse(string version) => JsonUtil.Deserialize<Manifest>("{\"installer\":{\"version\":\"" + version + "\",\"url\":\"setup.exe\",\"commit\":\"abc\"},"
+            Manifest Parse(string version) => JsonUtil.Deserialize<Manifest>("{\"installer\":{\"version\":\"99.0.0\",\"url\":\"setup.exe\"},"
+                + "\"installerWindows\":{\"version\":\"" + version + "\",\"url\":\"app.zip\",\"commit\":\"abc\"},"
                 + "\"installerLinux\":{\"version\":\"99.0.0\",\"url\":\"linux\"}}");
             var newer = Parse("99.0.0");
             Assert(newer.installerLinux.url == "linux", "linux installer was not read");
-            Assert(SelfUpdater.AvailableUpdate(newer)?.url == "setup.exe", "newer setup was not offered");
+            Assert(SelfUpdater.AvailableUpdate(newer)?.url == "app.zip", "newer app was not offered");
             Assert(SelfUpdater.AvailableUpdate(Parse(SelfUpdater.CurrentVersion)) == null, "current version offered an update");
             Assert(SelfUpdater.AvailableUpdate(new Manifest()) == null, "manifest without installer offered an update");
             Console.WriteLine("validated installer update selection");

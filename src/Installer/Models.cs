@@ -26,8 +26,9 @@ namespace BigWalkVRInstaller
     {
         public int schemaVersion;
         public string name;
-        // Windows setup exe and Steam Frame linux-arm64 binary
+        // Windows setup exe that 2.0.9 and older update with, Windows app zip and Steam Frame linux-arm64 binary
         public ReleaseInfo installer;
+        public ReleaseInfo installerWindows;
         public ReleaseInfo installerLinux;
         public ReleaseInfo bepinex;
         public ManifestMod titanfall2vr;

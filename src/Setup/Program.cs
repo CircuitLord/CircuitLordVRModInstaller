@@ -1,16 +1,17 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using Microsoft.Win32;
 
 namespace BigWalkVRInstaller
 {
+    // installs the app into app-<version> and copies itself beside it as the launcher the shortcuts start
     static class Program
     {
-        static readonly string Version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+        static readonly Version Version = new Version(Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
 
         [STAThread]
         static int Main(string[] args)
@@ -29,24 +30,29 @@ namespace BigWalkVRInstaller
 
         static void Run(string[] args)
         {
-            if (args.Length == 2 && args[0] == Platform.UpdateArgument)
+            if (args.Length == 1 && args[0] == Platform.UninstallArgument)
             {
-                WaitForExit(int.Parse(args[1]));
-                Install();
-                Process.Start(Platform.InstalledExe);
+                Uninstall();
                 return;
             }
-            // an old setup left in downloads only opens the app, which may have updated itself since
-            if (InstalledVersion() == null || InstalledVersion() < new Version(Version))
+            // 2.0.9 and older update by starting the setup with their process id
+            var updating = args.Length == 2 && args[0] == Platform.UpdateArgument;
+            if (updating) WaitForExit(int.Parse(args[1]));
+            if (NewestApp() == null || NewestApp() < Version)
             {
                 Install();
-                CreateShortcuts();
+                if (!updating) CreateShortcuts();
             }
-            Process.Start(Platform.InstalledExe, DeleteOldExe() ? Platform.PortableUpgradeArgument : "");
+            var newest = NewestApp().ToString(3);
+            Register(newest);
+            Process.Start(new ProcessStartInfo(Path.Combine(Platform.AppDir(newest), "CircuitLordVRModInstaller.exe")) { WorkingDirectory = Platform.AppDir(newest) });
+            DeleteStaleVersions(newest);
         }
 
-        static Version InstalledVersion() => File.Exists(Platform.InstalledExe)
-            ? new Version(new Version(FileVersionInfo.GetVersionInfo(Platform.InstalledExe).FileVersion).ToString(3))
+        static Version NewestApp() => Directory.Exists(Platform.InstallDir)
+            ? Directory.GetDirectories(Platform.InstallDir, Platform.AppDirPrefix + "*")
+                .Select(dir => Version.TryParse(Path.GetFileName(dir).Substring(Platform.AppDirPrefix.Length), out var version) ? version : null)
+                .Max()
             : null;
 
         static void WaitForExit(int processId)
@@ -57,18 +63,44 @@ namespace BigWalkVRInstaller
             using (process) process.WaitForExit();
         }
 
-        // swaps the whole folder so no file from the previous version stays
+        // swaps the whole folder so nothing from the previous install stays, including the 2.0.9 and older layout without app folders
         static void Install()
         {
             var previous = Platform.InstallDir + ".old";
-            if (Directory.Exists(previous)) Directory.Delete(previous, true);
-            var replacing = Directory.Exists(Platform.InstallDir);
+            if (Directory.Exists(previous)) RetryWhileLocked(() => Directory.Delete(previous, true));
             // the move fails while the app runs, leaving that install untouched
-            if (replacing) Directory.Move(Platform.InstallDir, previous);
-            using (var zip = new ZipArchive(Assembly.GetExecutingAssembly().GetManifestResourceStream("app.zip")))
-                zip.ExtractToDirectory(Platform.InstallDir);
-            if (replacing) Directory.Delete(previous, true);
-            Register();
+            if (Directory.Exists(Platform.InstallDir)) RetryWhileLocked(() => Directory.Move(Platform.InstallDir, previous));
+            Platform.ExtractApp(Assembly.GetExecutingAssembly().GetManifestResourceStream("app.zip"), Version.ToString(3));
+            File.Copy(Assembly.GetExecutingAssembly().Location, Platform.InstalledExe);
+        }
+
+        // antivirus scans files right after they change and an updating app takes a moment to exit
+        static void RetryWhileLocked(Action action)
+        {
+            for (var attempt = 0; ; attempt++)
+            {
+                try { action(); return; }
+                catch (Exception) when (attempt < 20) { Thread.Sleep(500); }
+            }
+        }
+
+        // versions still running or locked stay until a later launch
+        static void DeleteStaleVersions(string newest)
+        {
+            var stale = Directory.GetDirectories(Platform.InstallDir, Platform.AppDirPrefix + "*").Where(dir => dir != Platform.AppDir(newest)).ToList();
+            if (Directory.Exists(Platform.InstallDir + ".old")) stale.Add(Platform.InstallDir + ".old");
+            foreach (var dir in stale)
+            {
+                try
+                {
+                    // the rename fails while that version runs, so a running version is never half deleted
+                    var trash = dir.EndsWith(".delete") ? dir : dir + ".delete";
+                    if (trash != dir) Directory.Move(dir, trash);
+                    Directory.Delete(trash, true);
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
         }
 
         static void CreateShortcuts()
@@ -83,14 +115,14 @@ namespace BigWalkVRInstaller
             }
         }
 
-        static void Register()
+        static void Register(string version)
         {
             long size = 0;
             foreach (var file in Directory.GetFiles(Platform.InstallDir, "*", SearchOption.AllDirectories)) size += new FileInfo(file).Length;
             using (var key = Registry.CurrentUser.CreateSubKey(Platform.UninstallKey))
             {
                 key.SetValue("DisplayName", Platform.AppName);
-                key.SetValue("DisplayVersion", Version);
+                key.SetValue("DisplayVersion", version);
                 key.SetValue("Publisher", "CircuitLord");
                 key.SetValue("DisplayIcon", Platform.InstalledExe);
                 key.SetValue("InstallLocation", Platform.InstallDir);
@@ -101,17 +133,22 @@ namespace BigWalkVRInstaller
             }
         }
 
-        // the portable installer (1.2.16 and older) updates by renaming itself to .old.exe and starting this setup in its place
-        static bool DeleteOldExe()
+        // game and mod files stay, the install folder goes once this process exits
+        static void Uninstall()
         {
-            var old = Path.ChangeExtension(Assembly.GetExecutingAssembly().Location, null) + ".old.exe";
-            var found = File.Exists(old);
-            for (var attempt = 0; File.Exists(old); attempt++)
+            if (Platform.ShowMessage($"Uninstall {Platform.AppName}? Installed mods stay in your games.", Platform.MessageYesNoQuestion) != Platform.MessageYes) return;
+            foreach (var shortcut in Platform.Shortcuts) File.Delete(shortcut);
+            Registry.CurrentUser.DeleteSubKeyTree(Platform.UninstallKey, false);
+            using (var current = Process.GetCurrentProcess())
             {
-                try { File.Delete(old); }
-                catch (Exception) when (attempt < 20) { Thread.Sleep(500); } // still exiting
+                var script = $"Wait-Process -Id {current.Id} -ErrorAction SilentlyContinue; Remove-Item -LiteralPath '{Platform.InstallDir.Replace("'", "''")}' -Recurse -Force";
+                Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -NonInteractive -Command \"{script}\"")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WorkingDirectory = Path.GetTempPath()
+                });
             }
-            return found;
         }
     }
 }

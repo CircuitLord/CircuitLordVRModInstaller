@@ -7,6 +7,7 @@ $LegacyManifestPath = Join-Path $PublicDir "manifest-v3.json"
 # build-installer.ps1 output, the setup keeps the old portable exe name so the latest download link stays valid
 $InstallerDist = Join-Path $PublicDir "dist"
 $SetupAsset = Join-Path $InstallerDist "CircuitLordVRModInstaller.exe"
+$WindowsAppAsset = Join-Path $InstallerDist "CircuitLordVRModInstaller-win-x64.zip"
 $LinuxAsset = Join-Path $InstallerDist "CircuitLordVRModInstaller-linux-arm64"
 
 function Invoke-Native([string]$Exe, [string[]]$Arguments, [switch]$Quiet) {

@@ -1,20 +1,33 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 
 namespace BigWalkVRInstaller
 {
-    // install layout shared with the setup
+    // install layout shared with the setup, which doubles as the launcher starting the newest app-<version> folder
     public static partial class Platform
     {
         public const string AppName = "CircuitLord's VR Mod Installer";
         public const string UpdateArgument = "--update";
         public const string UninstallArgument = "--uninstall";
-        public const string PortableUpgradeArgument = "--upgraded-from-portable";
         public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\CircuitLordVRModInstaller";
 
         public static string InstallDir { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "CircuitLordVRModInstaller");
         public static string InstalledExe { get; } = Path.Combine(InstallDir, "CircuitLordVRModInstaller.exe");
+        public const string AppDirPrefix = "app-";
+
+        public static string AppDir(string version) => Path.Combine(InstallDir, AppDirPrefix + version);
+
+        // unpacks to a temp folder first so an app folder is always complete
+        public static void ExtractApp(Stream zip, string version)
+        {
+            var dir = AppDir(version);
+            var temp = dir + ".tmp";
+            if (Directory.Exists(temp)) Directory.Delete(temp, true);
+            using (var archive = new ZipArchive(zip)) archive.ExtractToDirectory(temp);
+            Directory.Move(temp, dir);
+        }
 
         public static string[] Shortcuts { get; } =
         {

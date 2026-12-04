@@ -96,9 +96,6 @@ namespace BigWalkVRInstaller
             Status("Choose a game to continue");
             // news hints on the game cards need the manifest
             await Refresh();
-            if (Platform.UpgradedFromPortable())
-                await Confirm("Installer updated to v2.0", "The installer is now a full app and can be launched from the Windows app list. You no longer need the portable exe file. Enjoy!",
-                    "Okay", danger: false, cancelLabel: null);
         }
 
         void UpdateGameCards()
