@@ -41,6 +41,11 @@
                                   ],
                      "news":  [
                                   {
+                                      "date":  "2026-12-04",
+                                      "title":  "Big Walk VR v1.2.6",
+                                      "notes":  "Changes:\n- Implemented texture streaming, which massively reduces memory usage\n- Improved foliage density\n- Misc crash/performance fixes"
+                                  },
+                                  {
                                       "date":  "2026-11-26",
                                       "title":  "Big Walk VR v1.2.2",
                                       "notes":  "Changes:\n- improved throwing\n- with toggle grip on, releasing the grip button drops the held item\n- new VR gesture HUD to show what poses you\u0027re sending for flat players\n- fixed bug where VR gestures were incorrectly converted when sending to flat players\n- held props are now properly sent to flat players at chest height or overhead depending on where you hold it"
