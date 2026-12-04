@@ -47,21 +47,28 @@ namespace BigWalkVRInstaller.Services
             var sessions = Sessions(Path.Combine(gamePath, "BepInEx", "crashes"));
             var session = NewestIncident(sessions);
             if (session != null) AddSessionFiles(logs, session, "Capture");
+            // crashes on the same evening often share a cause
+            foreach (var earlier in sessions.Where(candidate => candidate != session && HasIncident(candidate)))
+                AddSessionFiles(logs, earlier, "EarlierCrashes/" + earlier.Name);
             var latest = sessions.FirstOrDefault();
             if (latest != null) AddSessionFiles(logs, latest, "LatestSession");
 
             if (!logs.Any(log => File.Exists(log.Value))) throw new Exception("No Big Walk log files were found.");
-            var crashEvents = Platform.CrashEvents("Big Walk.exe");
+            var windowsEvents = new Dictionary<string, string>
+            {
+                ["WindowsCrashEvents.txt"] = Platform.CrashEvents("Big Walk.exe"),
+                ["WindowsGpuResets.txt"] = Platform.GpuResetEvents()
+            };
             var reportPath = ReportPath(outputDirectory ?? Platform.CrashReportDirectory(), "BigWalkVR");
             using (var stream = File.Create(reportPath))
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
             {
                 foreach (var log in logs)
                     if (File.Exists(log.Value)) AddFile(archive, log.Value, log.Key);
-                if (crashEvents != null)
+                foreach (var events in windowsEvents.Where(events => events.Value != null))
                 {
-                    var entry = archive.CreateEntry("WindowsCrashEvents.txt", CompressionLevel.Optimal);
-                    using (var writer = new StreamWriter(entry.Open())) writer.Write(crashEvents);
+                    var entry = archive.CreateEntry(events.Key, CompressionLevel.Optimal);
+                    using (var writer = new StreamWriter(entry.Open())) writer.Write(events.Value);
                 }
             }
             return reportPath;
@@ -134,11 +141,13 @@ namespace BigWalkVRInstaller.Services
             ? new DirectoryInfo(directory).GetDirectories().OrderByDescending(candidate => candidate.Name, StringComparer.Ordinal).ToArray()
             : Array.Empty<DirectoryInfo>();
 
-        static DirectoryInfo NewestIncident(DirectoryInfo[] sessions) => sessions.FirstOrDefault(candidate => File.Exists(Path.Combine(candidate.FullName, "incident.txt")));
+        static bool HasIncident(DirectoryInfo session) => File.Exists(Path.Combine(session.FullName, "incident.txt"));
+
+        static DirectoryInfo NewestIncident(DirectoryInfo[] sessions) => sessions.FirstOrDefault(HasIncident);
 
         static void AddSessionFiles(IDictionary<string, string> files, DirectoryInfo session, string entryDirectory)
         {
-            var names = new HashSet<string> { "session.json", "monitor.txt", "incident.txt", "capture.txt", "stacks.txt", "stderr.txt", "diagnostics.txt", "exceptions.txt", "launcher.txt", "memory.txt", "engine.txt", "events.txt", "runtime.txt", "frames.csv", "northstar.txt", "LogOutput.log", "Player.log" };
+            var names = new HashSet<string> { "session.json", "monitor.txt", "incident.txt", "capture.txt", "stacks.txt", "stderr.txt", "diagnostics.txt", "exceptions.txt", "launcher.txt", "memory.txt", "engine.txt", "events.txt", "runtime.txt", "frames.csv", "northstar.txt", "LogOutput.log", "Player.log", "VirtualDesktop-OpenXR.log" };
             foreach (var file in session.EnumerateFiles("*", SearchOption.AllDirectories).Where(file => names.Contains(file.Name)))
                 files[entryDirectory + "/" + file.FullName.Substring(session.FullName.Length + 1).Replace('\\', '/')] = file.FullName;
         }

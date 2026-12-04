@@ -731,6 +731,12 @@ namespace InstallerValidation
         {
             var game = Path.Combine(root, "BigWalk");
             var crashes = Path.Combine(game, "BepInEx", "crashes");
+            var earlier = Path.Combine(crashes, "20261202T000000000Z-10");
+            Directory.CreateDirectory(Path.Combine(earlier, "exception"));
+            File.WriteAllText(Path.Combine(earlier, "incident.txt"), "exception");
+            File.WriteAllText(Path.Combine(earlier, "exception", "stacks.txt"), "amdxx64.dll+0x11");
+            File.WriteAllText(Path.Combine(earlier, "exception", "VirtualDesktop-OpenXR.log"), "runtime log");
+            File.WriteAllText(Path.Combine(earlier, "exception", "process.dmp"), "earlier-memory");
             var crashed = Path.Combine(crashes, "20261202T010000000Z-11");
             Directory.CreateDirectory(Path.Combine(crashed, "exception"));
             File.WriteAllText(Path.Combine(game, "BepInEx", "LogOutput.log"), "live log");
@@ -753,7 +759,13 @@ namespace InstallerValidation
                 using (var reader = new StreamReader(archive.GetEntry("LatestSession/termination/LogOutput.log").Open()))
                     Assert(reader.ReadToEnd() == "killed log", "latest Big Walk session missing");
                 Assert(archive.GetEntry("BepInEx-LogOutput.log") != null, "live Big Walk log missing");
+                using (var reader = new StreamReader(archive.GetEntry("EarlierCrashes/20261202T000000000Z-10/exception/stacks.txt").Open()))
+                    Assert(reader.ReadToEnd() == "amdxx64.dll+0x11", "earlier Big Walk crash missing");
+                using (var reader = new StreamReader(archive.GetEntry("EarlierCrashes/20261202T000000000Z-10/exception/VirtualDesktop-OpenXR.log").Open()))
+                    Assert(reader.ReadToEnd() == "runtime log", "Virtual Desktop runtime log missing");
+                Assert(!archive.Entries.Any(entry => entry.FullName.StartsWith("EarlierCrashes/20261202T010000000Z-11/")), "newest crash was repeated as an earlier crash");
                 Assert(archive.GetEntry("WindowsCrashEvents.txt") != null, "windows crash events missing");
+                Assert(archive.GetEntry("WindowsGpuResets.txt") != null, "windows GPU resets missing");
                 Assert(!archive.Entries.Any(entry => entry.Name.StartsWith("process.")), "Big Walk memory dump was packaged");
             }
             Console.WriteLine("validated Big Walk crash monitor reports");

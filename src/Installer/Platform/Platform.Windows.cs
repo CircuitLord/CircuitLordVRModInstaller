@@ -104,6 +104,19 @@ namespace BigWalkVRInstaller
             return text.ToString();
         }
 
+        // display driver timeout resets, a hung GPU freezes the game before its driver crashes
+        public static string GpuResetEvents()
+        {
+            var query = new EventLogQuery("System", PathType.LogName, "*[System[Provider[@Name='Display'] and EventID=4101 and TimeCreated[timediff(@SystemTime) <= 2592000000]]]") { ReverseDirection = true };
+            var text = new StringBuilder();
+            var count = 0;
+            using (var reader = new EventLogReader(query))
+                for (var record = reader.ReadEvent(); record != null && count < 11; record = reader.ReadEvent(), count++)
+                    using (record)
+                        text.AppendLine($"{record.TimeCreated:O} {string.Join(" ", record.Properties.Select(property => property.Value))}");
+            return text.ToString();
+        }
+
         public static string SteamExePath()
         {
             var steam = SteamRoot();

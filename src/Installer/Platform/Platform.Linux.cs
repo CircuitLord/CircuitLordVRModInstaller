@@ -40,6 +40,8 @@ namespace BigWalkVRInstaller
         // proton has no windows event log
         public static string CrashEvents(string exeName) => null;
 
+        public static string GpuResetEvents() => null;
+
         // forwards to the running client
         public static string SteamExePath() => "steam";
 
