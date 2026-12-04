@@ -45,10 +45,10 @@
                                       {
                                           "id":  "beta",
                                           "description":  "New features, may be unstable",
-                                          "version":  "1.2.5",
-                                          "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/BigWalkVR-beta-1.2.5.zip",
-                                          "sha256":  "db05206f60572c217cf3640f637e689b627bdc2eb5677d29c90990eeb9c81191",
-                                          "size":  20316866
+                                          "version":  "1.2.6",
+                                          "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/BigWalkVR-beta-1.2.6.zip",
+                                          "sha256":  "87b662a54b6d1ec0905578407f79ed75b472895ebbfd11e4e05c87f8cc505172",
+                                          "size":  20318339
                                       }
                                   ],
                      "news":  [
