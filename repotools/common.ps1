@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $PublicDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $PublicSlug = "CircuitLord/CircuitLordVRModInstaller"
-# older manifests are frozen for older installers, v3's installer entry still moves portable installers to the setup
+# older manifests are frozen for older installers, v3's installer entry follows each release so they update to the setup
 $ManifestPath = Join-Path $PublicDir "manifest-v4.json"
 $LegacyManifestPath = Join-Path $PublicDir "manifest-v3.json"
 # build-installer.ps1 output, the setup keeps the old portable exe name so the latest download link stays valid

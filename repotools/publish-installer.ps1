@@ -1,10 +1,8 @@
 param(
-    # also moves old installers reading manifest-v3.json to this release and marks it latest, which the download link follows
-    [switch]$Legacy,
     [switch]$NoPush
 )
 
-# release tag v<version>, manifest-v4.json installer, installerWindows and installerLinux point at its assets
+# release tag v<version> marked latest, which the download link follows, manifest-v4.json installer, installerWindows and installerLinux and manifest-v3.json installer point at its assets
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
 
@@ -36,11 +34,10 @@ foreach ($property in (Read-Manifest).PSObject.Properties) {
     $manifest.installerLinux = Release-Info $LinuxAsset
 }
 Write-Manifest ([pscustomobject]$manifest)
-if ($Legacy) {
-    $old = Get-Content $LegacyManifestPath -Raw | ConvertFrom-Json
-    $old.installer = Release-Info $SetupAsset
-    Write-Manifest $old $LegacyManifestPath
-}
+# old installers reading manifest-v3.json update to the setup too
+$old = Get-Content $LegacyManifestPath -Raw | ConvertFrom-Json
+$old.installer = Release-Info $SetupAsset
+Write-Manifest $old $LegacyManifestPath
 
 if ($NoPush) {
     Write-Host "prepared installer v$version, manifests updated"
@@ -48,6 +45,6 @@ if ($NoPush) {
     return
 }
 
-Publish-ReleaseAsset -Path @($SetupAsset, $WindowsAppAsset, $LinuxAsset) -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Notes "Windows: download CircuitLordVRModInstaller.exe. Steam Frame: CircuitLordVRModInstaller-linux-arm64." -Latest:$Legacy
+Publish-ReleaseAsset -Path @($SetupAsset, $WindowsAppAsset, $LinuxAsset) -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Notes "Windows: download CircuitLordVRModInstaller.exe. Steam Frame: CircuitLordVRModInstaller-linux-arm64." -Latest
 Commit-Manifest "release installer $version"
 Write-Host "published installer v$version"
