@@ -15,11 +15,11 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: target/release/CircuitLordVRModInstaller.exe
@@ -29,12 +29,12 @@ jobs:
   frame:
     runs-on: ubuntu-22.04-arm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libfreetype-dev libfontconfig1-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release && mv target/release/CircuitLordVRModInstaller target/release/CircuitLordVRModInstaller-linux-arm64
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: frame
           path: target/release/CircuitLordVRModInstaller-linux-arm64
@@ -51,8 +51,8 @@ jobs:
       - if: inputs.channel == 'release' && github.ref != 'refs/heads/main'
         run: throw "releases publish from main, the manifests installers read live there"
         shell: pwsh
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
