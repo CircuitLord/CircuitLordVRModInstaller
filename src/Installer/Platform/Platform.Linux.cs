@@ -15,6 +15,11 @@ namespace BigWalkVRInstaller
     {
         public static bool HasBigWalk => false;
 
+        // Steam keeps the plain name
+        public const string AppTitle = "CircuitLord's VR Mod Installer (Steam Frame Edition)";
+
+        public const string Titanfall2Title = "Titanfall 2 VR: Standalone";
+
         public static FontFamily Font { get; } = new FontFamily("fonts:Inter#Inter");
 
         public static int? RunElevatedTask(string[] args) => null;

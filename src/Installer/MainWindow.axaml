@@ -127,7 +127,7 @@
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                 <Image Source="/app.ico" Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,10,0"
                        RenderOptions.BitmapInterpolationMode="HighQuality" />
-                <TextBlock Text="CircuitLord's VR Mod Installer" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="{x:Static local:Platform.AppTitle}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <TextBlock x:Name="VersionText" FontSize="11" Foreground="{StaticResource TextDim}"
                            VerticalAlignment="Center" Margin="10,1,0,0" />
             </StackPanel>
@@ -160,9 +160,33 @@
                     <TextBlock Text="Choose a game" FontSize="20" FontWeight="SemiBold" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" VerticalAlignment="Top">
+                    <Button x:Name="TitanfallCard" Theme="{StaticResource GameCard}" Height="96" Margin="0,0,0,8"
+                            Click="SelectTitanfall_Click" AutomationProperties.Name="{x:Static local:Platform.Titanfall2Title}">
+                        <Grid ColumnDefinitions="200,*,Auto,Auto">
+                            <Border x:Name="TitanfallArt" CornerRadius="9,0,0,9" RenderOptions.BitmapInterpolationMode="HighQuality">
+                                <Border.Background>
+                                    <ImageBrush Source="/Assets/titanfall-2.jpg" Stretch="UniformToFill" />
+                                </Border.Background>
+                            </Border>
+                            <!-- set IsVisible to badge a newly added game -->
+                            <Border Theme="{StaticResource Tag}" Background="White" BorderBrush="White" Padding="7,2"
+                                    Margin="8,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False">
+                                <TextBlock Text="NEW" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource Bg}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,12,0">
+                                <TextBlock Text="{x:Static local:Platform.Titanfall2Title}" FontSize="15" FontWeight="SemiBold" />
+                                <TextBlock x:Name="TitanfallCardStatus" Text="Checking game..." FontSize="11.5" TextTrimming="CharacterEllipsis"
+                                           Foreground="{StaticResource TextDim}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <ContentControl x:Name="TitanfallCardInstalledChip" Grid.Column="2" Theme="{StaticResource InstalledChip}"
+                                            FontSize="11.5" Padding="9,4" Margin="0,0,12,0" IsVisible="False" />
+                            <PathIcon Grid.Column="3" Data="{StaticResource ChevronRightGlyph}" Width="12" Height="12"
+                                      Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        </Grid>
+                    </Button>
                     <Button x:Name="BigWalkCard" Theme="{StaticResource GameCard}" Height="96" Margin="0,0,0,8"
                             Click="SelectBigWalk_Click" AutomationProperties.Name="Big Walk VR"
-                            IsVisible="{x:Static local:Platform.HasBigWalk}">
+                            IsEnabled="{x:Static local:Platform.HasBigWalk}">
                         <Grid ColumnDefinitions="200,*,Auto,Auto">
                             <Border x:Name="BigWalkArt" CornerRadius="9,0,0,9" RenderOptions.BitmapInterpolationMode="HighQuality">
                                 <Border.Background>
@@ -177,31 +201,11 @@
                             <ContentControl x:Name="BigWalkInstalledChip" Grid.Column="2" Theme="{StaticResource InstalledChip}"
                                             FontSize="11.5" Padding="9,4" Margin="0,0,12,0" IsVisible="False" />
                             <PathIcon Grid.Column="3" Data="{StaticResource ChevronRightGlyph}" Width="12" Height="12"
-                                      Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="0,0,16,0" />
-                        </Grid>
-                    </Button>
-                    <Button x:Name="TitanfallCard" Theme="{StaticResource GameCard}" Height="96" Margin="0,0,0,8"
-                            Click="SelectTitanfall_Click" AutomationProperties.Name="Titanfall 2 VR">
-                        <Grid ColumnDefinitions="200,*,Auto,Auto">
-                            <Border x:Name="TitanfallArt" CornerRadius="9,0,0,9" RenderOptions.BitmapInterpolationMode="HighQuality">
-                                <Border.Background>
-                                    <ImageBrush Source="/Assets/titanfall-2.jpg" Stretch="UniformToFill" />
-                                </Border.Background>
-                            </Border>
-                            <!-- set IsVisible to badge a newly added game -->
-                            <Border Theme="{StaticResource Tag}" Background="White" BorderBrush="White" Padding="7,2"
-                                    Margin="8,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False">
-                                <TextBlock Text="NEW" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource Bg}" />
-                            </Border>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,12,0">
-                                <TextBlock Text="Titanfall 2 VR" FontSize="15" FontWeight="SemiBold" />
-                                <TextBlock x:Name="TitanfallCardStatus" Text="Checking game..." FontSize="11.5" TextTrimming="CharacterEllipsis"
-                                           Foreground="{StaticResource TextDim}" Margin="0,3,0,0" />
-                            </StackPanel>
-                            <ContentControl x:Name="TitanfallCardInstalledChip" Grid.Column="2" Theme="{StaticResource InstalledChip}"
-                                            FontSize="11.5" Padding="9,4" Margin="0,0,12,0" IsVisible="False" />
-                            <PathIcon Grid.Column="3" Data="{StaticResource ChevronRightGlyph}" Width="12" Height="12"
-                                      Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                                      Foreground="{StaticResource TextDim}" VerticalAlignment="Center" Margin="0,0,16,0"
+                                      IsVisible="{x:Static local:Platform.HasBigWalk}" />
+                            <!-- the Frame can't run Big Walk standalone -->
+                            <Border Grid.ColumnSpan="4" Background="{StaticResource Bg}" Opacity="0.55" CornerRadius="9"
+                                    IsVisible="{Binding !#BigWalkCard.IsEnabled}" />
                         </Grid>
                     </Button>
                 </StackPanel>
@@ -367,7 +371,7 @@
                                     </Grid>
                                 </Border>
 
-                                <local:ModStepCard x:Name="TitanfallModCard" Step="3" Title="Titanfall 2 VR" ShowChannels="True"
+                                <local:ModStepCard x:Name="TitanfallModCard" Step="3" Title="{x:Static local:Platform.Titanfall2Title}" ShowChannels="True"
                                                    Click="TitanfallInstall_Click" ChannelsClick="TitanfallChannels_Click" UninstallClick="TitanfallUninstall_Click" />
 
                                 <StackPanel HorizontalAlignment="Center" Margin="0,28,0,10">

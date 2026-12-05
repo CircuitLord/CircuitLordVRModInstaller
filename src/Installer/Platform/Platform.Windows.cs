@@ -23,6 +23,10 @@ namespace BigWalkVRInstaller
     {
         public static bool HasBigWalk => true;
 
+        public const string AppTitle = "CircuitLord's VR Mod Installer";
+
+        public const string Titanfall2Title = "Titanfall 2 VR";
+
         public static bool InDashboard => false;
 
         public static bool RunDashboardLauncher(string[] args) => false;

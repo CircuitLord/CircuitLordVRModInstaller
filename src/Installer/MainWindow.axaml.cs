@@ -100,7 +100,8 @@ namespace BigWalkVRInstaller
 
         void UpdateGameCards()
         {
-            SetGameCard(_bigWalk, BigWalkCardStatus, BigWalkInstalledChip, BigWalkArt, UnreadNews(SelectedGame.BigWalk).FirstOrDefault()?.Title);
+            if (Platform.HasBigWalk) SetGameCard(_bigWalk, BigWalkCardStatus, BigWalkInstalledChip, BigWalkArt, UnreadNews(SelectedGame.BigWalk).FirstOrDefault()?.Title);
+            else BigWalkCardStatus.Text = "Not supported on Standalone";
             SetGameCard(_titanfall, TitanfallCardStatus, TitanfallCardInstalledChip, TitanfallArt, UnreadNews(SelectedGame.Titanfall2).FirstOrDefault()?.Title);
         }
 
@@ -139,7 +140,7 @@ namespace BigWalkVRInstaller
             LaunchNonVrButton.IsVisible = bigWalk;
             LaunchButton.Content = "Launch in VR";
             PulseLaunch(false);
-            SelectedGameName.Text = bigWalk ? "Big Walk VR" : "Titanfall 2 VR";
+            SelectedGameName.Text = bigWalk ? "Big Walk VR" : Platform.Titanfall2Title;
             var art = new Bitmap(AssetLoader.Open(new Uri(bigWalk ? "avares://CircuitLordVRModInstaller/Assets/big-walk.jpg" : "avares://CircuitLordVRModInstaller/Assets/titanfall-2.jpg")));
             SelectedGameArt.Background = new ImageBrush(art) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Left };
 
