@@ -2,10 +2,11 @@
 
 ## Bundled dependencies
 
-- Avalonia, MIT, copyright .NET Foundation and contributors
-- SkiaSharp and HarfBuzzSharp, MIT, copyright .NET Foundation and contributors
+- Slint, Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0, copyright SixtyFPS GmbH
+- Skia (through skia-safe), BSD-3-Clause, copyright Google LLC
+- Rust crates (anyhow, chrono, serde, serde_json, sha2, ureq, zip, lz4_flex, futures-channel, rfd, mslnk, winreg, windows-sys, libc, libloading and their dependencies), MIT or Apache-2.0, copyright their authors
 - Inter font, SIL Open Font License 1.1, copyright the Inter project authors
-- OpenVR C# bindings (`openvr_api.Linux.cs`), BSD-3-Clause, copyright 2015 Valve Corporation
+- OpenVR interface definitions (`src/dashboard.rs`), BSD-3-Clause, copyright 2015 Valve Corporation
 
 ## Downloaded dependencies
 

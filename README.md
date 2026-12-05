@@ -51,13 +51,15 @@ Launching Big Walk normally through Steam stays non-VR while showing VR players'
 
 ## Building from source
 
-Needs the .NET 10 SDK and PowerShell 7.
+Written in Rust with [Slint](https://slint.dev). Needs Rust, PowerShell 7, and Docker for the Steam Frame cross build.
 
 ```
 pwsh repotools/build-installer.ps1
 ```
 
-Output is the Windows setup `dist/CircuitLordVRModInstaller.exe` and the Steam Frame binary `dist/CircuitLordVRModInstaller-linux-arm64`.
+Output is the Windows installer `dist/CircuitLordVRModInstaller.exe` and the Steam Frame binary `dist/CircuitLordVRModInstaller-linux-arm64`. `repotools/publish-installer.ps1` releases them, or `-Preview` publishes a prerelease without offering it as an update.
+
+For a debug build on Windows, run `cargo run`.
 
 ## How it works
 
@@ -89,6 +91,13 @@ Every install records the files it wrote inside the game folder. Updates delete 
 ## License
 
 The installer source code is MIT, see [LICENSE](LICENSE). Third-party software details are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+<a href="https://slint.dev">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg">
+    <img src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-dark.svg" alt="Made with Slint" height="60">
+  </picture>
+</a>
 
 The mods are closed source and not covered by the MIT license. All rights reserved. Do not redistribute them without permission.
 

@@ -1,0 +1,2178 @@
+import { Theme, Glyphs, Tip } from "theme.slint";
+import { Label, DimLabel, Icon, Btn, ButtonKind, LinkButton, CheckBadge, Tag, InstalledChip, InstallAction, ProgressPanel, Spinner, ScrollThumb, Card, SupportFooter } from "widgets.slint";
+
+import "../assets/fonts/Inter-Regular.ttf";
+import "../assets/fonts/Inter-Italic.ttf";
+import "../assets/fonts/Inter-SemiBold.ttf";
+import "../assets/fonts/Inter-Bold.ttf";
+
+export { Theme, Tip }
+
+// a mod row, also the Big Walk VR step card
+export struct ModRow {
+    id: string,
+    name: string,
+    channel-tag: string,
+    subtitle: string,
+    description: string,
+    detail: string,
+    has-changes: bool,
+    has-repository: bool,
+    show-uninstall: bool,
+    state: int,
+    action-label: string,
+    show-channels: bool,
+    busy: bool,
+    busy-text: string,
+    progress: float,
+    show-update: bool,
+    update-label: string,
+    done: bool,
+}
+
+// the Titanfall 2 VR step card
+export struct StepCard {
+    detail: string,
+    channel-tag: string,
+    done: bool,
+    state: int,
+    label: string,
+    action-enabled: bool,
+    show-uninstall: bool,
+    busy: bool,
+    show-progress: bool,
+    busy-text: string,
+    progress: float,
+}
+
+export struct GameCard {
+    status: string,
+    status-new: bool,
+    installed-version: string,
+    dim: bool,
+}
+
+// one line of manifest notes, link is set when it has http links
+export struct NoteLine {
+    text: string,
+    link: styled-text,
+    has-link: bool,
+}
+
+export struct NewsRow {
+    title: string,
+    notes: [NoteLine],
+    date: string,
+    unread: bool,
+    installed: bool,
+}
+
+export struct ChangelogRow {
+    version: string,
+    date: string,
+    notes: [NoteLine],
+    installed: bool,
+    is-new: bool,
+}
+
+export struct LogRow {
+    time: string,
+    message: string,
+    error: bool,
+}
+
+export struct MenuRow {
+    title: string,
+    detail: string,
+    checked: bool,
+}
+
+// manifest notes at 19px lines
+component Notes inherits VerticalLayout {
+    in property <[NoteLine]> lines;
+    callback link-clicked(string);
+    for line in root.lines: VerticalLayout {
+        if !line.has-link: Text {
+            text: line.text == "" ? " " : line.text;
+            font-size: 12.5px;
+            color: Theme.text;
+            wrap: word-wrap;
+            line-height-factor: Theme.notes-line-height;
+        }
+        if line.has-link: StyledText {
+            text: line.link;
+            default-color: Theme.text;
+            default-font-size: 12.5px;
+            link-color: Theme.accent;
+            min-height: 19px;
+            vertical-alignment: center;
+            link-clicked(link) => {
+                root.link-clicked(link);
+            }
+        }
+    }
+}
+
+component StepTitle inherits Label {
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+component WrapDim inherits Text {
+    color: Theme.text-dim;
+    font-size: 11.5px;
+    wrap: word-wrap;
+}
+
+// setup step installing a game's main mod, with the release dropdown and install progress
+component ModStepCard inherits Card {
+    in property <string> step;
+    in property <string> title;
+    in property <string> detail;
+    in property <string> channel-tag;
+    in property <bool> done;
+    in property <int> state;
+    in property <string> label;
+    in property <bool> action-enabled: true;
+    in property <bool> show-uninstall;
+    in property <bool> busy;
+    in property <bool> show-progress;
+    in property <string> busy-text;
+    in property <float> progress;
+    callback install;
+    callback uninstall;
+    callback channels(length, length);
+    height: layout.preferred-height;
+    layout := VerticalLayout {
+        padding-left: root.padding-x;
+        padding-right: root.padding-x;
+        padding-top: root.padding-y;
+        padding-bottom: root.padding-y;
+        HorizontalLayout {
+            spacing: 0px;
+            CheckBadge {
+                number: root.step;
+                done: root.done;
+                y: (parent.height - self.height) / 2;
+            }
+            Rectangle { width: 13px; }
+            VerticalLayout {
+                alignment: center;
+                spacing: 3px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    Label {
+                        text: root.title;
+                        font-size: 14px;
+                        font-weight: 600;
+                    }
+                    if root.channel-tag != "": Tag {
+                        text: root.channel-tag;
+                        cross-axis-self-alignment: center;
+                    }
+                }
+                DimLabel {
+                    text: root.detail;
+                }
+            }
+            Rectangle { width: 14px; }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                horizontal-stretch: 0;
+                if root.show-uninstall && !root.busy: Btn {
+                    text: "Uninstall";
+                    kind: ButtonKind.quiet-danger;
+                    font-size: 11.5px;
+                    padding-x: 6px;
+                    padding-y: 3px;
+                    cross-axis-self-alignment: center;
+                    clicked => {
+                        root.uninstall();
+                    }
+                }
+                if !root.busy: InstallAction {
+                    state: root.state;
+                    label: root.label;
+                    show-channels: true;
+                    cross-axis-self-alignment: center;
+                    action-enabled: root.action-enabled;
+                    clicked => {
+                        root.install();
+                    }
+                    channels-clicked(x, y) => {
+                        root.channels(x, y);
+                    }
+                }
+            }
+        }
+        if root.show-progress: VerticalLayout {
+            padding-top: 12px;
+            padding-bottom: 2px;
+            ProgressPanel {
+                text: root.busy-text;
+                value: root.progress;
+            }
+        }
+    }
+}
+
+component Dot inherits Text {
+    text: "•";
+    color: Theme.text-dim;
+    vertical-alignment: center;
+    horizontal-stretch: 0;
+}
+
+component QuietLink inherits Btn {
+    kind: ButtonKind.quiet;
+    font-size: 11.5px;
+    padding-x: 6px;
+    padding-y: 3px;
+}
+
+component Dialog inherits Rectangle {
+    background: Theme.panel;
+    border-width: 1px;
+    border-color: Theme.stroke;
+    border-radius: 10px;
+}
+
+component Scrim inherits Rectangle {
+    background: Theme.scrim;
+    // swallows clicks and the wheel so nothing behind reacts
+    TouchArea {
+        scroll-event(event) => {
+            accept
+        }
+    }
+}
+
+component NavPill inherits Rectangle {
+    in property <string> text;
+    in property <bool> checked;
+    in property <int> badge;
+    callback clicked;
+    property <color> foreground: root.checked || touch.has-hover ? Theme.text : Theme.text-dim;
+    horizontal-stretch: 0;
+    min-width: content.preferred-width + 32px;
+    preferred-width: self.min-width;
+    max-width: self.min-width;
+    height: content.preferred-height + 12px;
+    border-radius: 7px;
+    background: root.checked ? Theme.hover : transparent;
+    content := HorizontalLayout {
+        alignment: center;
+        spacing: 6px;
+        Text {
+            text: root.text;
+            font-size: 13px;
+            font-weight: 600;
+            color: root.foreground;
+            vertical-alignment: center;
+        }
+        if root.badge > 0: Rectangle {
+            min-width: max(17px, count.preferred-width + 10px);
+            preferred-width: self.min-width;
+            max-width: self.min-width;
+            height: 17px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 8.5px;
+            background: Theme.amber;
+            count := Text {
+                text: root.badge;
+                font-size: 10.5px;
+                font-weight: 700;
+                color: Theme.text-on-fill;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component GameCardButton inherits Rectangle {
+    in property <string> title;
+    in property <image> art;
+    in property <GameCard> card;
+    in property <bool> enabled: true;
+    callback clicked;
+    property <bool> hovered: touch.has-hover && root.enabled;
+    height: 96px;
+    border-radius: 10px;
+    clip: true;
+    background: root.hovered ? Theme.hover : Theme.panel;
+    opacity: touch.pressed && root.enabled ? 0.85 : 1;
+    HorizontalLayout {
+        Rectangle {
+            width: 200px;
+            Image {
+                width: 100%;
+                height: 100%;
+                source: root.art;
+                image-fit: cover;
+                opacity: root.card.dim ? 0.45 : 1;
+            }
+        }
+        VerticalLayout {
+            padding-left: 14px;
+            padding-right: 12px;
+            alignment: center;
+            spacing: 3px;
+            Label {
+                text: root.title;
+                font-size: 15px;
+                font-weight: 600;
+            }
+            HorizontalLayout {
+                if root.card.status-new: Text {
+                    text: "New: ";
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    color: Theme.amber;
+                    horizontal-stretch: 0;
+                }
+                Text {
+                    text: root.card.status;
+                    font-size: 11.5px;
+                    color: Theme.text-dim;
+                    overflow: elide;
+                }
+            }
+        }
+        if root.card.installed-version != "": InstalledChip {
+            version: root.card.installed-version;
+            font-size: 11.5px;
+            padding-x: 9px;
+            padding-y: 4px;
+            cross-axis-self-alignment: center;
+        }
+        Rectangle { width: 12px; }
+        if root.enabled: Icon {
+            glyph: Glyphs.chevron-right;
+            color: Theme.text-dim;
+            width: 12px;
+            height: 12px;
+            cross-axis-self-alignment: center;
+        }
+        Rectangle { width: 16px; }
+    }
+    // the Frame can't run Big Walk standalone
+    if !root.enabled: Rectangle {
+        background: Theme.bg.with-alpha(0.55);
+    }
+    Rectangle {
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: root.hovered ? Theme.accent : Theme.stroke;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component ModCard inherits Card {
+    in property <ModRow> mod;
+    callback install;
+    callback uninstall;
+    callback channels(length, length);
+    callback changelog;
+    hoverable: true;
+    height: layout.preferred-height;
+    layout := VerticalLayout {
+        padding-left: root.padding-x;
+        padding-right: root.padding-x;
+        padding-top: root.padding-y;
+        padding-bottom: root.padding-y;
+        HorizontalLayout {
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    Label {
+                        text: root.mod.name;
+                        font-size: 14px;
+                        font-weight: 600;
+                    }
+                    if root.mod.channel-tag != "": Tag {
+                        text: root.mod.channel-tag;
+                        cross-axis-self-alignment: center;
+                    }
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    DimLabel {
+                        text: root.mod.subtitle;
+                    }
+                    if root.mod.has-changes: DimLabel {
+                        text: "  •  ";
+                    }
+                    if root.mod.has-changes: LinkButton {
+                        text: "Changelog";
+                        clicked => {
+                            root.changelog();
+                        }
+                    }
+                }
+                if root.mod.description != "": VerticalLayout {
+                    padding-top: 5px;
+                    Text {
+                        text: root.mod.description;
+                        font-size: 12px;
+                        color: Theme.text-dim;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            Rectangle { width: 14px; }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                horizontal-stretch: 0;
+                if root.mod.show-uninstall && !root.mod.busy: Btn {
+                    text: "Uninstall";
+                    kind: ButtonKind.quiet-danger;
+                    font-size: 11.5px;
+                    padding-x: 6px;
+                    padding-y: 3px;
+                    cross-axis-self-alignment: center;
+                    clicked => {
+                        root.uninstall();
+                    }
+                }
+                if !root.mod.busy: InstallAction {
+                    state: root.mod.state;
+                    label: root.mod.action-label;
+                    show-channels: root.mod.show-channels;
+                    cross-axis-self-alignment: center;
+                    clicked => {
+                        root.install();
+                    }
+                    channels-clicked(x, y) => {
+                        root.channels(x, y);
+                    }
+                }
+            }
+        }
+        if root.mod.busy: VerticalLayout {
+            padding-top: 12px;
+            padding-bottom: 2px;
+            ProgressPanel {
+                text: root.mod.busy-text;
+                value: root.mod.progress;
+            }
+        }
+    }
+    if root.mod.show-update: Rectangle {
+        x: parent.width - 13px;
+        y: -11px;
+        width: 21px;
+        height: 21px;
+        border-radius: 10.5px;
+        background: Theme.amber;
+        border-width: 2px;
+        border-color: Theme.bg;
+        Icon {
+            glyph: Glyphs.download;
+            color: Theme.bg;
+            width: 10px;
+            height: 10px;
+        }
+    }
+}
+
+component AddonRow inherits Rectangle {
+    in property <ModRow> mod;
+    in property <bool> first;
+    callback install;
+    callback uninstall;
+    callback changelog;
+    callback repository;
+    height: layout.preferred-height;
+    if !root.first: Rectangle {
+        y: 0px;
+        height: 1px;
+        background: Theme.stroke;
+    }
+    layout := VerticalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        HorizontalLayout {
+            Rectangle {
+                width: 30px;
+                height: 30px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 7px;
+                background: Theme.hover;
+                border-width: 1px;
+                border-color: Theme.stroke;
+                Icon {
+                    glyph: Glyphs.puzzle;
+                    color: Theme.text-dim;
+                    width: 13px;
+                    height: 13px;
+                }
+            }
+            Rectangle { width: 12px; }
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Label {
+                    text: root.mod.name;
+                    font-size: 13px;
+                    font-weight: 600;
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    DimLabel {
+                        text: root.mod.subtitle;
+                    }
+                    if root.mod.has-changes: DimLabel {
+                        text: "  •  ";
+                    }
+                    if root.mod.has-changes: LinkButton {
+                        text: "Changelog";
+                        clicked => {
+                            root.changelog();
+                        }
+                    }
+                    if root.mod.has-repository: DimLabel {
+                        text: "  •  ";
+                    }
+                    if root.mod.has-repository: LinkButton {
+                        text: "GitHub";
+                        clicked => {
+                            root.repository();
+                        }
+                    }
+                }
+            }
+            Rectangle { width: 14px; }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                horizontal-stretch: 0;
+                if root.mod.show-uninstall && !root.mod.busy: Btn {
+                    text: "Uninstall";
+                    kind: ButtonKind.quiet-danger;
+                    font-size: 11.5px;
+                    padding-x: 6px;
+                    padding-y: 3px;
+                    cross-axis-self-alignment: center;
+                    clicked => {
+                        root.uninstall();
+                    }
+                }
+                if !root.mod.busy: InstallAction {
+                    state: root.mod.state;
+                    label: root.mod.action-label;
+                    cross-axis-self-alignment: center;
+                    clicked => {
+                        root.install();
+                    }
+                }
+            }
+        }
+        if root.mod.busy: VerticalLayout {
+            padding-top: 10px;
+            padding-bottom: 2px;
+            ProgressPanel {
+                text: root.mod.busy-text;
+                value: root.mod.progress;
+            }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: root.app-title;
+    icon: @image-url("../assets/app.png");
+    width: 720px;
+    height: 640px;
+    no-frame: true;
+    background: Theme.bg;
+    default-font-family: Theme.font;
+    default-font-size: 12px;
+    forward-focus: keys;
+
+    in property <string> app-title;
+    in property <string> version-text;
+    // SteamVR dashboard: no window controls, file pickers or tooltips, the installer uninstalls itself
+    in property <bool> dashboard;
+    callback minimize();
+    callback close-window();
+    callback start-drag();
+    callback escape();
+
+    in property <bool> self-update-visible;
+    in property <string> self-update-title;
+    in property <string> self-update-label: "Update now";
+    in property <bool> self-update-enabled: true;
+    callback self-update();
+
+    // 0 game selection, 1 installer
+    in property <int> view;
+    in property <bool> has-big-walk: true;
+    in property <string> titanfall-title;
+    in property <GameCard> big-walk-card;
+    in property <GameCard> titanfall-card;
+    callback select-big-walk();
+    callback select-titanfall();
+    callback support();
+    callback uninstall-app();
+
+    // 1 Big Walk, 2 Titanfall 2
+    in property <int> game;
+    in property <string> game-name;
+    in property <string> game-status;
+    in property <bool> back-enabled: true;
+    in property <bool> refresh-enabled: true;
+    in property <bool> launch-enabled;
+    in property <bool> launch-non-vr-enabled;
+    in property <string> launch-tooltip;
+    in property <string> launch-non-vr-tooltip;
+    in property <bool> launch-pulse;
+    callback back();
+    callback refresh();
+    callback launch();
+    callback launch-non-vr();
+
+    // 0 setup, 1 news, 2 addons, 3 logs
+    in property <int> tab;
+    in property <bool> news-tab-visible;
+    in property <bool> addons-tab-visible;
+    in property <int> news-unread;
+    in property <bool> news-teaser-visible;
+    in property <string> news-teaser-title;
+    callback tab-selected(int);
+
+    callback discord();
+    callback github();
+    callback mod-logs();
+    callback crash-report();
+    callback restore-vanilla();
+    callback saves();
+    in property <bool> crash-report-enabled;
+    in property <bool> restore-enabled;
+    in property <bool> saves-enabled;
+
+    in property <string> game-path-text;
+    in property <bool> open-folder-enabled;
+    in property <bool> game-done;
+    callback open-game-folder();
+    callback change-game-folder();
+    in property <string> bepinex-text;
+    in property <string> bepinex-label;
+    in property <bool> bepinex-enabled;
+    in property <bool> bepinex-done;
+    in property <bool> bepinex-progress-visible;
+    in property <string> bepinex-progress-text;
+    in property <float> bepinex-progress;
+    callback install-bepinex();
+    in property <bool> big-walk-mod-visible;
+    in property <ModRow> big-walk-mod;
+    in property <bool> mods-ready;
+    in property <[ModRow]> mods;
+    in property <bool> offline-notice;
+    callback mod-install(string);
+    callback mod-uninstall(string);
+    callback mod-channels(string, length, length);
+    callback mod-changelog(string);
+    callback mod-repository(string);
+
+    in property <string> tf-path-text;
+    in property <bool> tf-open-enabled;
+    in property <bool> tf-game-done;
+    in property <bool> tf-ea-visible;
+    in property <bool> tf-ea-done;
+    in property <string> tf-ea-text;
+    in property <string> tf-ea-label;
+    in property <bool> tf-ea-enabled;
+    in property <StepCard> tf-card;
+    callback tf-ea();
+    callback tf-install();
+    callback tf-uninstall();
+    callback tf-channels(length, length);
+
+    in property <[NewsRow]> news;
+    callback link-clicked(string);
+    in property <bool> addons-intro-visible;
+    in property <[ModRow]> addons;
+    in property <bool> addons-ready;
+    callback acknowledge-addons();
+    in property <[LogRow]> logs;
+
+    in property <bool> launch-visible;
+    in property <string> launch-title;
+    in property <string> launch-description;
+    in property <bool> launch-stoppable;
+    in property <bool> gen-visible;
+    in property <bool> gen-done;
+    in property <string> gen-title;
+    in property <string> gen-text;
+    callback launch-stop();
+
+    in property <bool> saves-visible;
+    in property <string> saves-status;
+    callback saves-close();
+    callback saves-open-folder();
+
+    in property <bool> changelog-visible;
+    in property <string> changelog-title;
+    in property <string> changelog-subtitle;
+    in property <[ChangelogRow]> changelog;
+    in property <string> changelog-update-label;
+    callback changelog-close();
+    callback changelog-update();
+
+    in property <bool> confirm-visible;
+    in property <string> confirm-title;
+    in property <string> confirm-text;
+    in property <string> confirm-ok;
+    in property <string> confirm-cancel;
+    in property <bool> confirm-danger;
+    callback confirm-result(bool);
+
+    in property <bool> menu-visible;
+    in property <[MenuRow]> menu-items;
+    in property <length> menu-right;
+    in property <length> menu-top;
+    callback menu-selected(int);
+    callback menu-dismissed();
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.escape();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    VerticalLayout {
+        // caption
+        Rectangle {
+            height: 46px;
+            HorizontalLayout {
+                padding-left: 16px;
+                spacing: 0px;
+                Image {
+                    source: @image-url("../assets/app.png");
+                    width: 20px;
+                    height: 20px;
+                    cross-axis-self-alignment: center;
+                }
+                Rectangle { width: 10px; }
+                Label {
+                    text: root.app-title;
+                    font-size: 14px;
+                    font-weight: 600;
+                    horizontal-stretch: 0;
+                }
+                Rectangle { width: 10px; }
+                Label {
+                    text: root.version-text;
+                    font-size: 11px;
+                    color: Theme.text-dim;
+                    cross-axis-self-alignment: center;
+                    horizontal-stretch: 0;
+                }
+                Rectangle { }
+                if !root.dashboard: Rectangle {
+                    width: 44px;
+                    background: minimize-touch.has-hover ? Theme.hover : transparent;
+                    Icon {
+                        glyph: Glyphs.minimize;
+                        color: minimize-touch.has-hover ? Theme.text : Theme.text-dim;
+                        width: 10px;
+                        height: 10px;
+                    }
+                    minimize-touch := TouchArea {
+                        clicked => {
+                            root.minimize();
+                        }
+                    }
+                }
+                if !root.dashboard: Rectangle {
+                    width: 44px;
+                    background: close-touch.has-hover ? Theme.close-red : transparent;
+                    Icon {
+                        glyph: Glyphs.close;
+                        color: close-touch.has-hover ? Theme.text : Theme.text-dim;
+                        width: 10px;
+                        height: 10px;
+                    }
+                    close-touch := TouchArea {
+                        clicked => {
+                            root.close-window();
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.self-update-visible: VerticalLayout {
+            padding-left: 18px;
+            padding-right: 18px;
+            padding-top: 4px;
+            padding-bottom: 12px;
+            Rectangle {
+                background: Theme.amber-fill;
+                border-width: 1px;
+                border-color: Theme.amber-fill-border;
+                border-radius: 8px;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    Icon {
+                        glyph: Glyphs.download;
+                        color: Theme.amber;
+                        width: 15px;
+                        height: 15px;
+                        y: (parent.height - self.height) / 2;
+                    }
+                    Rectangle { width: 12px; }
+                    Label {
+                        text: root.self-update-title;
+                        font-size: 13px;
+                        font-weight: 600;
+                    }
+                    Rectangle { width: 14px; }
+                    Btn {
+                        text: root.self-update-label;
+                        kind: ButtonKind.update;
+                        padding-x: 18px;
+                        padding-y: 7px;
+                        enabled: root.self-update-enabled;
+                        clicked => {
+                            root.self-update();
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            if root.view == 0: games-flick := Flickable {
+                x: 18px;
+                y: 8px;
+                width: parent.width - 36px;
+                height: parent.height - 8px;
+                content-height: max(self.height, games-layout.preferred-height);
+                games-layout := VerticalLayout {
+                    x: 0px;
+                    height: max(games-flick.height, self.preferred-height);
+                    Label {
+                        text: "Choose a game";
+                        font-size: 20px;
+                        font-weight: 600;
+                    }
+                    Rectangle { height: 14px; }
+                    GameCardButton {
+                        title: root.titanfall-title;
+                        art: @image-url("../assets/titanfall-2.jpg");
+                        card: root.titanfall-card;
+                        clicked => {
+                            root.select-titanfall();
+                        }
+                    }
+                    Rectangle { height: 8px; }
+                    GameCardButton {
+                        title: "Big Walk VR";
+                        art: @image-url("../assets/big-walk.jpg");
+                        card: root.big-walk-card;
+                        enabled: root.has-big-walk;
+                        clicked => {
+                            root.select-big-walk();
+                        }
+                    }
+                    Rectangle { vertical-stretch: 1; min-height: 16px; }
+                    Rectangle {
+                        height: footer.preferred-height + 18px;
+                        footer := SupportFooter {
+                            y: 0px;
+                            height: self.preferred-height;
+                            clicked => {
+                                root.support();
+                            }
+                        }
+                        // windows uninstalls from its app list
+                        if root.dashboard: Btn {
+                            text: "Uninstall installer";
+                            kind: ButtonKind.ghost;
+                            font-size: 11.5px;
+                            padding-x: 12px;
+                            padding-y: 7px;
+                            width: self.min-width;
+                            height: self.min-height;
+                            x: parent.width - self.width;
+                            y: parent.height - 18px - self.height;
+                            clicked => {
+                                root.uninstall-app();
+                            }
+                        }
+                    }
+                }
+            }
+
+            if root.view == 1: VerticalLayout {
+                // game header
+                HorizontalLayout {
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    padding-top: 4px;
+                    padding-bottom: 12px;
+                    spacing: 0px;
+                    Btn {
+                        text: "‹  Games";
+                        kind: ButtonKind.ghost;
+                        padding-x: 12px;
+                        padding-y: 7px;
+                        enabled: root.back-enabled;
+                        cross-axis-self-alignment: center;
+                        clicked => {
+                            root.back();
+                        }
+                    }
+                    Rectangle { width: 12px; }
+                    Rectangle {
+                        width: 30px;
+                        height: 30px;
+                        cross-axis-self-alignment: center;
+                        clip: true;
+                        Image {
+                            height: 100%;
+                            x: 0px;
+                            width: self.height * 460 / 215;
+                            source: root.game == 1 ? @image-url("../assets/big-walk.jpg") : @image-url("../assets/titanfall-2.jpg");
+                        }
+                    }
+                    Rectangle { width: 9px; }
+                    VerticalLayout {
+                        alignment: center;
+                        Label {
+                            text: root.game-name;
+                            font-size: 15px;
+                            font-weight: 600;
+                        }
+                        Label {
+                            text: root.game-status;
+                            font-size: 10.5px;
+                            color: Theme.text-dim;
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+                        Btn {
+                            text: "Refresh";
+                            kind: ButtonKind.ghost;
+                            enabled: root.refresh-enabled;
+                            cross-axis-self-alignment: center;
+                            clicked => {
+                                root.refresh();
+                            }
+                        }
+                        if root.game == 1: Btn {
+                            text: "Launch in Non-VR";
+                            kind: ButtonKind.secondary;
+                            padding-x: 16px;
+                            padding-y: 7px;
+                            enabled: root.launch-non-vr-enabled;
+                            tooltip: root.launch-non-vr-tooltip;
+                            cross-axis-self-alignment: center;
+                            clicked => {
+                                root.launch-non-vr();
+                            }
+                        }
+                        Btn {
+                            text: "Launch in VR";
+                            kind: ButtonKind.launch;
+                            padding-x: 16px;
+                            padding-y: 7px;
+                            enabled: root.launch-enabled;
+                            tooltip: root.launch-tooltip;
+                            pulse: root.launch-pulse;
+                            cross-axis-self-alignment: center;
+                            clicked => {
+                                root.launch();
+                            }
+                        }
+                    }
+                }
+
+                // nav pills
+                HorizontalLayout {
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    padding-bottom: 12px;
+                    alignment: start;
+                    Rectangle {
+                        horizontal-stretch: 0;
+                        width: pills.preferred-width;
+                        height: pills.preferred-height;
+                        background: Theme.panel;
+                        border-width: 1px;
+                        border-color: Theme.stroke;
+                        border-radius: 10px;
+                        pills := HorizontalLayout {
+                            padding: 3px;
+                            spacing: 3px;
+                            NavPill {
+                                text: "Setup";
+                                checked: root.tab == 0;
+                                clicked => {
+                                    root.tab-selected(0);
+                                }
+                            }
+                            if root.news-tab-visible: NavPill {
+                                text: "News";
+                                checked: root.tab == 1;
+                                badge: root.news-unread;
+                                clicked => {
+                                    root.tab-selected(1);
+                                }
+                            }
+                            if root.addons-tab-visible: NavPill {
+                                text: "Addons";
+                                checked: root.tab == 2;
+                                clicked => {
+                                    root.tab-selected(2);
+                                }
+                            }
+                            NavPill {
+                                text: "Logs";
+                                checked: root.tab == 3;
+                                clicked => {
+                                    root.tab-selected(3);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    vertical-stretch: 1;
+                    if root.tab == 0: Rectangle {
+                    setup-flick := Flickable {
+                        x: 18px;
+                        width: parent.width - 18px;
+                        content-height: setup-layout.preferred-height;
+                        // a visible scrollbar takes 18px from the content, set from changes since the width feeds the height
+                        property <bool> scrolls;
+                        init => {
+                            self.scrolls = self.content-height > self.height + 0.5px;
+                        }
+                        changed content-height => {
+                            self.scrolls = self.content-height > self.height + 0.5px;
+                        }
+                        changed height => {
+                            self.scrolls = self.content-height > self.height + 0.5px;
+                        }
+                        setup-layout := VerticalLayout {
+                            x: 0px;
+                            width: parent.width - (setup-flick.scrolls ? 36px : 18px);
+                            spacing: 8px;
+                            if root.news-teaser-visible: Rectangle {
+                                height: teaser.preferred-height;
+                                background: Theme.amber-fill;
+                                border-width: 1px;
+                                border-color: teaser-touch.has-hover ? Theme.amber : Theme.amber-fill-border;
+                                border-radius: 8px;
+                                teaser := HorizontalLayout {
+                                    padding-left: 14px;
+                                    padding-right: 12px;
+                                    padding-top: 9px;
+                                    padding-bottom: 9px;
+                                    Text {
+                                        text: "New";
+                                        font-size: 11.5px;
+                                        font-weight: 600;
+                                        color: Theme.amber;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 0;
+                                    }
+                                    Rectangle { width: 10px; }
+                                    Label {
+                                        text: root.news-teaser-title;
+                                        font-size: 12.5px;
+                                        font-weight: 600;
+                                        overflow: elide;
+                                    }
+                                    Rectangle { width: 10px; }
+                                    DimLabel {
+                                        text: "News";
+                                        horizontal-stretch: 0;
+                                    }
+                                    Rectangle { width: 6px; }
+                                    Icon {
+                                        glyph: Glyphs.chevron-right;
+                                        color: Theme.text-dim;
+                                        width: 9px;
+                                        height: 9px;
+                                        y: (parent.height - self.height) / 2 + 1px;
+                                    }
+                                }
+                                teaser-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        root.tab-selected(1);
+                                    }
+                                }
+                            }
+
+                            if root.game == 1: VerticalLayout {
+                                spacing: 8px;
+                                Card {
+                                    height: find-layout.preferred-height;
+                                    find-layout := HorizontalLayout {
+                                        padding-left: 16px;
+                                        padding-right: 16px;
+                                        padding-top: 13px;
+                                        padding-bottom: 13px;
+                                        CheckBadge {
+                                            number: "1";
+                                            done: root.game-done;
+                                            y: (parent.height - self.height) / 2;
+                                        }
+                                        Rectangle { width: 13px; }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            spacing: 3px;
+                                            StepTitle {
+                                                text: "Find Big Walk";
+                                            }
+                                            WrapDim {
+                                                text: root.game-path-text;
+                                            }
+                                        }
+                                        Rectangle { width: 14px; }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            horizontal-stretch: 0;
+                                            alignment: end;
+                                            Btn {
+                                                text: "Open";
+                                                kind: ButtonKind.ghost;
+                                                padding-y: 7px;
+                                                enabled: root.open-folder-enabled;
+                                                cross-axis-self-alignment: center;
+                                                clicked => {
+                                                    root.open-game-folder();
+                                                }
+                                            }
+                                            Btn {
+                                                text: "Change";
+                                                kind: ButtonKind.ghost;
+                                                padding-y: 7px;
+                                                cross-axis-self-alignment: center;
+                                                clicked => {
+                                                    root.change-game-folder();
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Card {
+                                    height: bepinex-layout.preferred-height;
+                                    bepinex-layout := VerticalLayout {
+                                        padding-left: 16px;
+                                        padding-right: 16px;
+                                        padding-top: 13px;
+                                        padding-bottom: 13px;
+                                        HorizontalLayout {
+                                            CheckBadge {
+                                                number: "2";
+                                                done: root.bepinex-done;
+                                                cross-axis-self-alignment: center;
+                                            }
+                                            Rectangle { width: 13px; }
+                                            VerticalLayout {
+                                                alignment: center;
+                                                spacing: 3px;
+                                                StepTitle {
+                                                    text: "Set up BepInEx";
+                                                }
+                                                WrapDim {
+                                                    text: root.bepinex-text;
+                                                }
+                                            }
+                                            Rectangle { width: 14px; }
+                                            Btn {
+                                                text: root.bepinex-label;
+                                                padding-x: 18px;
+                                                padding-y: 7px;
+                                                enabled: root.bepinex-enabled;
+                                                cross-axis-self-alignment: center;
+                                                clicked => {
+                                                    root.install-bepinex();
+                                                }
+                                            }
+                                        }
+                                        if root.bepinex-progress-visible: VerticalLayout {
+                                            padding-top: 12px;
+                                            padding-bottom: 2px;
+                                            ProgressPanel {
+                                                text: root.bepinex-progress-text;
+                                                value: root.bepinex-progress;
+                                            }
+                                        }
+                                    }
+                                }
+                                if root.big-walk-mod-visible: ModStepCard {
+                                    step: "3";
+                                    title: root.big-walk-mod.name;
+                                    detail: root.big-walk-mod.detail;
+                                    channel-tag: root.big-walk-mod.channel-tag;
+                                    done: root.big-walk-mod.done;
+                                    state: root.big-walk-mod.state;
+                                    label: root.big-walk-mod.action-label;
+                                    show-uninstall: root.big-walk-mod.show-uninstall;
+                                    busy: root.big-walk-mod.busy;
+                                    show-progress: root.big-walk-mod.busy;
+                                    busy-text: root.big-walk-mod.busy-text;
+                                    progress: root.big-walk-mod.progress;
+                                    opacity: root.mods-ready ? 1 : 0.4;
+                                    enabled: root.mods-ready;
+                                    install => {
+                                        root.mod-install(root.big-walk-mod.id);
+                                    }
+                                    uninstall => {
+                                        root.mod-uninstall(root.big-walk-mod.id);
+                                    }
+                                    channels(x, y) => {
+                                        root.mod-channels(root.big-walk-mod.id, x, y);
+                                    }
+                                }
+                                // optional mods
+                                for row in root.mods: ModCard {
+                                    mod: row;
+                                    opacity: root.mods-ready ? 1 : 0.4;
+                                    enabled: root.mods-ready;
+                                    install => {
+                                        root.mod-install(row.id);
+                                    }
+                                    uninstall => {
+                                        root.mod-uninstall(row.id);
+                                    }
+                                    channels(x, y) => {
+                                        root.mod-channels(row.id, x, y);
+                                    }
+                                    changelog => {
+                                        root.mod-changelog(row.id);
+                                    }
+                                }
+                                if root.offline-notice: VerticalLayout {
+                                    padding-top: 12px;
+                                    Text {
+                                        text: "Couldn't reach the download list. Check your connection and press Refresh.";
+                                        color: Theme.text-dim;
+                                        horizontal-alignment: center;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                                VerticalLayout {
+                                    padding-top: 22px;
+                                    padding-bottom: 10px;
+                                    spacing: 26px;
+                                    HorizontalLayout {
+                                        alignment: center;
+                                        spacing: 4px;
+                                        QuietLink {
+                                            text: "Discord";
+                                            clicked => {
+                                                root.discord();
+                                            }
+                                        }
+                                        Dot { }
+                                        QuietLink {
+                                            text: "GitHub";
+                                            clicked => {
+                                                root.github();
+                                            }
+                                        }
+                                        Dot { }
+                                        QuietLink {
+                                            text: "Mod logs";
+                                            clicked => {
+                                                root.mod-logs();
+                                            }
+                                        }
+                                        Dot { }
+                                        QuietLink {
+                                            text: "Create crash report";
+                                            enabled: root.crash-report-enabled;
+                                            clicked => {
+                                                root.crash-report();
+                                            }
+                                        }
+                                        Dot { }
+                                        QuietLink {
+                                            text: "Restore vanilla";
+                                            kind: ButtonKind.quiet-danger;
+                                            enabled: root.restore-enabled;
+                                            clicked => {
+                                                root.restore-vanilla();
+                                            }
+                                        }
+                                    }
+                                    SupportFooter {
+                                        clicked => {
+                                            root.support();
+                                        }
+                                    }
+                                    Rectangle { height: 0px; }
+                                }
+                            }
+
+                            if root.game == 2: VerticalLayout {
+                                spacing: 8px;
+                                Card {
+                                    height: tf-find-layout.preferred-height;
+                                    tf-find-layout := HorizontalLayout {
+                                        padding-left: 16px;
+                                        padding-right: 16px;
+                                        padding-top: 13px;
+                                        padding-bottom: 13px;
+                                        CheckBadge {
+                                            number: "1";
+                                            done: root.tf-game-done;
+                                            y: (parent.height - self.height) / 2;
+                                        }
+                                        Rectangle { width: 13px; }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            spacing: 3px;
+                                            StepTitle {
+                                                text: "Find Titanfall 2";
+                                            }
+                                            WrapDim {
+                                                text: root.tf-path-text;
+                                            }
+                                        }
+                                        Rectangle { width: 14px; }
+                                        if !root.dashboard: HorizontalLayout {
+                                            spacing: 8px;
+                                            horizontal-stretch: 0;
+                                            alignment: end;
+                                            Btn {
+                                                text: "Open";
+                                                kind: ButtonKind.ghost;
+                                                padding-y: 7px;
+                                                enabled: root.tf-open-enabled;
+                                                cross-axis-self-alignment: center;
+                                                clicked => {
+                                                    root.open-game-folder();
+                                                }
+                                            }
+                                            Btn {
+                                                text: "Change";
+                                                kind: ButtonKind.ghost;
+                                                padding-y: 7px;
+                                                cross-axis-self-alignment: center;
+                                                clicked => {
+                                                    root.change-game-folder();
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if root.tf-ea-visible: Card {
+                                    height: tf-ea-layout.preferred-height;
+                                    tf-ea-layout := HorizontalLayout {
+                                        padding-left: 16px;
+                                        padding-right: 16px;
+                                        padding-top: 13px;
+                                        padding-bottom: 13px;
+                                        CheckBadge {
+                                            number: "2";
+                                            done: root.tf-ea-done;
+                                            cross-axis-self-alignment: center;
+                                        }
+                                        Rectangle { width: 13px; }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            spacing: 3px;
+                                            StepTitle {
+                                                text: "Sign in to EA app";
+                                            }
+                                            WrapDim {
+                                                text: root.tf-ea-text;
+                                            }
+                                        }
+                                        Rectangle { width: 14px; }
+                                        Btn {
+                                            text: root.tf-ea-label;
+                                            kind: ButtonKind.ghost;
+                                            padding-y: 7px;
+                                            enabled: root.tf-ea-enabled;
+                                            cross-axis-self-alignment: center;
+                                            clicked => {
+                                                root.tf-ea();
+                                            }
+                                        }
+                                    }
+                                }
+                                ModStepCard {
+                                    step: root.tf-ea-visible ? "3" : "2";
+                                    title: root.titanfall-title;
+                                    detail: root.tf-card.detail;
+                                    channel-tag: root.tf-card.channel-tag;
+                                    done: root.tf-card.done;
+                                    state: root.tf-card.state;
+                                    label: root.tf-card.label;
+                                    action-enabled: root.tf-card.action-enabled;
+                                    show-uninstall: root.tf-card.show-uninstall;
+                                    busy: root.tf-card.busy;
+                                    show-progress: root.tf-card.show-progress;
+                                    busy-text: root.tf-card.busy-text;
+                                    progress: root.tf-card.progress;
+                                    install => {
+                                        root.tf-install();
+                                    }
+                                    uninstall => {
+                                        root.tf-uninstall();
+                                    }
+                                    channels(x, y) => {
+                                        root.tf-channels(x, y);
+                                    }
+                                }
+                                VerticalLayout {
+                                    padding-top: 28px;
+                                    padding-bottom: 10px;
+                                    spacing: 26px;
+                                    HorizontalLayout {
+                                        alignment: center;
+                                        spacing: 4px;
+                                        QuietLink {
+                                            text: "Discord";
+                                            clicked => {
+                                                root.discord();
+                                            }
+                                        }
+                                        Dot { }
+                                        QuietLink {
+                                            text: "GitHub";
+                                            clicked => {
+                                                root.github();
+                                            }
+                                        }
+                                        Dot { }
+                                        QuietLink {
+                                            text: "Create crash report";
+                                            enabled: root.crash-report-enabled;
+                                            clicked => {
+                                                root.crash-report();
+                                            }
+                                        }
+                                        Dot { }
+                                        QuietLink {
+                                            text: "Campaign saves";
+                                            enabled: root.saves-enabled;
+                                            clicked => {
+                                                root.saves();
+                                            }
+                                        }
+                                    }
+                                    SupportFooter {
+                                        clicked => {
+                                            root.support();
+                                        }
+                                    }
+                                    Rectangle { height: 0px; }
+                                }
+                            }
+                        }
+                    }
+                    setup-thumb := ScrollThumb {
+                        x: parent.width - self.width;
+                        height: parent.height;
+                        content-y <=> setup-flick.content-y;
+                        content-height: setup-flick.content-height;
+                        visible-height: setup-flick.height;
+                    }
+                    }
+
+                    if root.tab == 1: Rectangle {
+                        news-flick := Flickable {
+                            x: 18px;
+                            width: parent.width - 18px;
+                            content-height: news-layout.preferred-height;
+                            property <bool> scrolls;
+                            init => {
+                                self.scrolls = self.content-height > self.height + 0.5px;
+                            }
+                            changed content-height => {
+                                self.scrolls = self.content-height > self.height + 0.5px;
+                            }
+                            changed height => {
+                                self.scrolls = self.content-height > self.height + 0.5px;
+                            }
+                            news-layout := VerticalLayout {
+                                x: 0px;
+                                width: parent.width - (news-flick.scrolls ? 36px : 18px);
+                                spacing: 8px;
+                                padding-bottom: 10px;
+                                for item in root.news: Card {
+                                    background: item.unread ? Theme.amber-fill : Theme.panel;
+                                    border-color: item.unread ? Theme.amber-fill-border : Theme.stroke;
+                                    height: post.preferred-height;
+                                    post := VerticalLayout {
+                                        padding-left: 16px;
+                                        padding-right: 16px;
+                                        padding-top: 13px;
+                                        padding-bottom: 13px;
+                                        spacing: 6px;
+                                        HorizontalLayout {
+                                            Text {
+                                                text: item.title;
+                                                font-size: 13.5px;
+                                                font-weight: 600;
+                                                color: Theme.text;
+                                                wrap: word-wrap;
+                                                vertical-alignment: center;
+                                                horizontal-stretch: 1;
+                                            }
+                                            Rectangle { width: 8px; }
+                                            if item.unread: Tag {
+                                                text: "New";
+                                                cross-axis-self-alignment: center;
+                                            }
+                                            if item.installed: Tag {
+                                                text: "Installed";
+                                                foreground: Theme.green;
+                                                fill: Theme.green-fill;
+                                                edge: Theme.green-fill-border;
+                                                cross-axis-self-alignment: center;
+                                            }
+                                            Rectangle { width: 10px; }
+                                            DimLabel {
+                                                text: item.date;
+                                                horizontal-stretch: 0;
+                                            }
+                                        }
+                                        Notes {
+                                            lines: item.notes;
+                                            link-clicked(link) => {
+                                                root.link-clicked(link);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        news-thumb := ScrollThumb {
+                            x: parent.width - self.width;
+                            height: parent.height;
+                            content-y <=> news-flick.content-y;
+                            content-height: news-flick.content-height;
+                            visible-height: news-flick.height;
+                        }
+                        // fades content into the background at a scroll edge
+                        if news-flick.content-y < 0: Rectangle {
+                            x: 18px;
+                            y: 0px;
+                            width: news-layout.width;
+                            height: 28px;
+                            background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.transparentize(100%) 100%);
+                        }
+                        if news-flick.content-y > news-flick.height - news-flick.content-height + 0.5px: Rectangle {
+                            x: 18px;
+                            y: parent.height - self.height;
+                            width: news-layout.width;
+                            height: 28px;
+                            background: @linear-gradient(180deg, Theme.bg.transparentize(100%) 0%, Theme.bg 100%);
+                        }
+                    }
+
+                    if root.tab == 2: Rectangle {
+                        addons-flick := Flickable {
+                            x: 18px;
+                            width: parent.width - 18px;
+                            content-height: addons-layout.preferred-height;
+                            property <bool> scrolls;
+                            init => {
+                                self.scrolls = self.content-height > self.height + 0.5px;
+                            }
+                            changed content-height => {
+                                self.scrolls = self.content-height > self.height + 0.5px;
+                            }
+                            changed height => {
+                                self.scrolls = self.content-height > self.height + 0.5px;
+                            }
+                            addons-layout := VerticalLayout {
+                                x: 0px;
+                                width: parent.width - (addons-flick.scrolls ? 36px : 18px);
+                                // shown until the player acknowledges addons once
+                                if root.addons-intro-visible: HorizontalLayout {
+                                    alignment: center;
+                                    VerticalLayout {
+                                        width: min(440px, addons-layout.width);
+                                        padding-top: 18px;
+                                        padding-bottom: 10px;
+                                        alignment: start;
+                                        HorizontalLayout {
+                                            alignment: center;
+                                            Rectangle {
+                                                width: 54px;
+                                                height: 54px;
+                                                border-radius: 14px;
+                                                background: Theme.panel;
+                                                border-width: 1px;
+                                                border-color: Theme.stroke;
+                                                Icon {
+                                                    glyph: Glyphs.puzzle;
+                                                    color: Theme.accent;
+                                                    width: 24px;
+                                                    height: 24px;
+                                                }
+                                            }
+                                        }
+                                        Rectangle { height: 14px; }
+                                        Label {
+                                            text: "Community addons";
+                                            font-size: 18px;
+                                            font-weight: 600;
+                                            horizontal-alignment: center;
+                                        }
+                                        Rectangle { height: 6px; }
+                                        Text {
+                                            text: "Addons are optional extras made by community members, not CircuitLord.";
+                                            font-size: 12.5px;
+                                            color: Theme.text-dim;
+                                            wrap: word-wrap;
+                                            horizontal-alignment: center;
+                                        }
+                                        Rectangle { height: 8px; }
+                                        Text {
+                                            text: "They aren't officially supported and may cause bugs or crashes.";
+                                            font-size: 12.5px;
+                                            color: Theme.text-dim;
+                                            wrap: word-wrap;
+                                            horizontal-alignment: center;
+                                        }
+                                        Rectangle { height: 18px; }
+                                        HorizontalLayout {
+                                            alignment: center;
+                                            Btn {
+                                                text: "I understand, show addons";
+                                                padding-x: 16px;
+                                                padding-y: 7px;
+                                                clicked => {
+                                                    root.acknowledge-addons();
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if !root.addons-intro-visible: VerticalLayout {
+                                    spacing: 10px;
+                                    DimLabel {
+                                        text: "Made by other modders. Uninstall addons before reporting a crash.";
+                                    }
+                                    Card {
+                                        height: addon-rows.preferred-height;
+                                        opacity: root.addons-ready ? 1 : 0.4;
+                                        enabled: root.addons-ready;
+                                        addon-rows := VerticalLayout {
+                                            for row[index] in root.addons: AddonRow {
+                                                mod: row;
+                                                first: index == 0;
+                                                install => {
+                                                    root.mod-install(row.id);
+                                                }
+                                                uninstall => {
+                                                    root.mod-uninstall(row.id);
+                                                }
+                                                changelog => {
+                                                    root.mod-changelog(row.id);
+                                                }
+                                                repository => {
+                                                    root.mod-repository(row.id);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        addons-thumb := ScrollThumb {
+                            x: parent.width - self.width;
+                            height: parent.height;
+                            content-y <=> addons-flick.content-y;
+                            content-height: addons-flick.content-height;
+                            visible-height: addons-flick.height;
+                        }
+                    }
+
+                    Rectangle {
+                        visible: root.tab == 3;
+                        logs-flick := Flickable {
+                            x: 18px;
+                            width: parent.width - 18px;
+                            content-height: logs-layout.preferred-height;
+                            property <bool> scrolls;
+                            init => {
+                                self.scrolls = self.content-height > self.height + 0.5px;
+                            }
+                            // keeps the logs at their end as they grow
+                            changed content-height => {
+                                self.scrolls = self.content-height > self.height + 0.5px;
+                                self.content-y = min(0px, self.height - self.content-height);
+                            }
+                            changed height => {
+                                self.scrolls = self.content-height > self.height + 0.5px;
+                            }
+                            logs-layout := VerticalLayout {
+                                x: 0px;
+                                width: parent.width - (logs-flick.scrolls ? 36px : 18px);
+                                spacing: 4px;
+                                for entry in root.logs: HorizontalLayout {
+                                    Text {
+                                        text: entry.time;
+                                        font-size: 11.5px;
+                                        font-family: Theme.mono-font;
+                                        color: Theme.text-dim;
+                                        horizontal-stretch: 0;
+                                    }
+                                    Rectangle { width: 10px; }
+                                    // a stretching column bounds the message width so long errors wrap
+                                    Text {
+                                        text: entry.message;
+                                        font-size: 11.5px;
+                                        color: entry.error ? Theme.red : Theme.text;
+                                        wrap: word-wrap;
+                                        horizontal-stretch: 1;
+                                    }
+                                }
+                            }
+                        }
+                        logs-thumb := ScrollThumb {
+                            x: parent.width - self.width;
+                            height: parent.height;
+                            content-y <=> logs-flick.content-y;
+                            content-height: logs-flick.content-height;
+                            visible-height: logs-flick.height;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.launch-visible: Scrim {
+        Dialog {
+            width: 420px;
+            height: launch-layout.preferred-height;
+            launch-layout := VerticalLayout {
+                padding-left: 22px;
+                padding-right: 22px;
+                padding-top: 18px;
+                padding-bottom: 18px;
+                HorizontalLayout {
+                    Spinner {
+                        y: (parent.height - self.height) / 2;
+                    }
+                    Rectangle { width: 15px; }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 4px;
+                        Text {
+                            text: root.launch-title;
+                            font-size: 14.5px;
+                            font-weight: 600;
+                            color: Theme.text;
+                            wrap: word-wrap;
+                        }
+                        if root.launch-description != "": Text {
+                            text: root.launch-description;
+                            font-size: 12px;
+                            color: Theme.text-dim;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+                if root.gen-visible: VerticalLayout {
+                    padding-top: 16px;
+                    Rectangle {
+                        height: gen-layout.preferred-height;
+                        background: Theme.accent-fill;
+                        border-width: 1px;
+                        border-color: Theme.accent-fill-border;
+                        border-radius: 8px;
+                        gen-layout := HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            padding-top: 12px;
+                            padding-bottom: 12px;
+                            if root.gen-done: Icon {
+                                glyph: Glyphs.check;
+                                color: Theme.green;
+                                width: 14px;
+                                height: 14px;
+                                y: (parent.height - self.height) / 2;
+                            }
+                            if root.gen-done: Rectangle { width: 11px; }
+                            VerticalLayout {
+                                spacing: 4px;
+                                Text {
+                                    text: root.gen-title;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    color: Theme.text;
+                                    wrap: word-wrap;
+                                }
+                                if root.gen-text != "": Text {
+                                    text: root.gen-text;
+                                    font-size: 12px;
+                                    color: Theme.text-dim;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+                }
+                if root.launch-stoppable: HorizontalLayout {
+                    padding-top: 18px;
+                    alignment: end;
+                    Btn {
+                        text: "Stop";
+                        kind: ButtonKind.ghost;
+                        padding-x: 16px;
+                        padding-y: 7px;
+                        clicked => {
+                            root.launch-stop();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.saves-visible: Scrim {
+        Dialog {
+            width: 400px;
+            height: saves-layout.preferred-height;
+            saves-layout := VerticalLayout {
+                padding-left: 22px;
+                padding-right: 22px;
+                padding-top: 18px;
+                padding-bottom: 18px;
+                Label {
+                    text: "Campaign save";
+                    font-size: 16px;
+                    font-weight: 600;
+                }
+                Rectangle { height: 6px; }
+                Text {
+                    text: "Titanfall 2 VR keeps its own campaign, separate from the base game save.";
+                    font-size: 12px;
+                    color: Theme.text-dim;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 16px; }
+                HorizontalLayout {
+                    Label {
+                        text: "VR save";
+                        font-size: 12.5px;
+                    }
+                    Label {
+                        text: root.saves-status;
+                        font-size: 12.5px;
+                        color: Theme.text-dim;
+                        horizontal-alignment: right;
+                    }
+                }
+                Rectangle { height: 18px; }
+                HorizontalLayout {
+                    Btn {
+                        text: "Open folder";
+                        kind: ButtonKind.ghost;
+                        padding-x: 16px;
+                        padding-y: 7px;
+                        clicked => {
+                            root.saves-open-folder();
+                        }
+                    }
+                    Rectangle { }
+                    Btn {
+                        text: "Close";
+                        kind: ButtonKind.ghost;
+                        padding-x: 16px;
+                        padding-y: 7px;
+                        clicked => {
+                            root.saves-close();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.changelog-visible: Scrim {
+        Dialog {
+            width: 480px;
+            height: changelog-layout.preferred-height;
+            changelog-layout := VerticalLayout {
+                padding-left: 22px;
+                padding-right: 22px;
+                padding-top: 18px;
+                padding-bottom: 18px;
+                Label {
+                    text: root.changelog-title;
+                    font-size: 16px;
+                    font-weight: 600;
+                }
+                Rectangle { height: 3px; }
+                Label {
+                    text: root.changelog-subtitle;
+                    font-size: 12px;
+                    color: Theme.text-dim;
+                }
+                Rectangle { height: 14px; }
+                Rectangle {
+                    height: min(360px, entries.preferred-height);
+                    changelog-flick := Flickable {
+                        content-height: entries.preferred-height;
+                        entries := VerticalLayout {
+                            width: parent.width - 12px;
+                            spacing: 4px;
+                            for entry in root.changelog: Rectangle {
+                                border-radius: 8px;
+                                background: entry.is-new ? Theme.amber-fill : transparent;
+                                height: entry-layout.preferred-height;
+                                entry-layout := VerticalLayout {
+                                    padding-left: 12px;
+                                    padding-right: 12px;
+                                    padding-top: 10px;
+                                    padding-bottom: 10px;
+                                    spacing: 5px;
+                                    HorizontalLayout {
+                                        Label {
+                                            text: "v" + entry.version;
+                                            font-size: 14px;
+                                            font-weight: 600;
+                                            horizontal-stretch: 0;
+                                        }
+                                        Rectangle { width: 8px; }
+                                        DimLabel {
+                                            text: entry.date;
+                                            vertical-alignment: bottom;
+                                            horizontal-stretch: 1;
+                                        }
+                                        if entry.installed: Tag {
+                                            text: "Installed";
+                                            foreground: Theme.green;
+                                            fill: Theme.green-fill;
+                                            edge: Theme.green-fill-border;
+                                            cross-axis-self-alignment: center;
+                                        }
+                                    }
+                                    Notes {
+                                        lines: entry.notes;
+                                        link-clicked(link) => {
+                                            root.link-clicked(link);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    changelog-thumb := ScrollThumb {
+                        x: parent.width - self.width;
+                        height: parent.height;
+                        content-y <=> changelog-flick.content-y;
+                        content-height: changelog-flick.content-height;
+                        visible-height: changelog-flick.height;
+                    }
+                }
+                Rectangle { height: 16px; }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    Btn {
+                        text: "Close";
+                        kind: ButtonKind.ghost;
+                        padding-x: 16px;
+                        padding-y: 7px;
+                        clicked => {
+                            root.changelog-close();
+                        }
+                    }
+                    if root.changelog-update-label != "": Btn {
+                        text: root.changelog-update-label;
+                        kind: ButtonKind.update;
+                        padding-x: 16px;
+                        padding-y: 7px;
+                        clicked => {
+                            root.changelog-update();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.confirm-visible: Scrim {
+        Dialog {
+            width: 380px;
+            height: confirm-layout.preferred-height;
+            confirm-layout := VerticalLayout {
+                padding-left: 22px;
+                padding-right: 22px;
+                padding-top: 18px;
+                padding-bottom: 18px;
+                Text {
+                    text: root.confirm-title;
+                    font-size: 14.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 7px; }
+                Text {
+                    text: root.confirm-text;
+                    font-size: 12.5px;
+                    color: Theme.text-dim;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 20px; }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    if root.confirm-cancel != "": Btn {
+                        text: root.confirm-cancel;
+                        kind: ButtonKind.ghost;
+                        padding-x: 16px;
+                        padding-y: 7px;
+                        clicked => {
+                            root.confirm-result(false);
+                        }
+                    }
+                    Btn {
+                        text: root.confirm-ok;
+                        kind: root.confirm-danger ? ButtonKind.danger : ButtonKind.primary;
+                        padding-x: 16px;
+                        padding-y: 7px;
+                        clicked => {
+                            root.confirm-result(true);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.menu-visible: Rectangle {
+        TouchArea {
+            clicked => {
+                root.menu-dismissed();
+            }
+        }
+        Rectangle {
+            width: max(230px, menu-layout.preferred-width);
+            height: menu-layout.preferred-height;
+            x: min(root.width - self.width - 4px, root.menu-right - self.width);
+            y: root.menu-top + 4px;
+            background: Theme.hover;
+            border-width: 1px;
+            border-color: Theme.stroke;
+            border-radius: 8px;
+            drop-shadow-blur: 12px;
+            drop-shadow-color: #00000060;
+            menu-layout := VerticalLayout {
+                padding: 4px;
+                for item[index] in root.menu-items: Rectangle {
+                    border-radius: 6px;
+                    background: item-touch.has-hover ? Theme.panel : transparent;
+                    height: item-layout.preferred-height;
+                    item-layout := HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 14px;
+                        padding-top: 7px;
+                        padding-bottom: 7px;
+                        VerticalLayout {
+                            padding-top: 4px;
+                            alignment: start;
+                            Icon {
+                                glyph: Glyphs.check;
+                                color: Theme.accent;
+                                width: 10px;
+                                height: 10px;
+                                opacity: item.checked ? 1 : 0;
+                            }
+                        }
+                        Rectangle { width: 12px; }
+                        VerticalLayout {
+                            spacing: 1px;
+                            Label {
+                                text: item.title;
+                                font-size: 12.5px;
+                                font-weight: 600;
+                            }
+                            if item.detail != "": Label {
+                                text: item.detail;
+                                font-size: 11px;
+                                color: Theme.text-dim;
+                            }
+                        }
+                    }
+                    item-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.menu-selected(index);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // the caption drags the window like a native title bar, also under the overlays
+    if !root.dashboard: TouchArea {
+        x: 0px;
+        y: 0px;
+        width: root.width - 88px;
+        height: 46px;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                root.start-drag();
+            }
+        }
+    }
+
+    if Tip.text != "" && Tip.enabled: Rectangle {
+        x: min(Tip.x, root.width - self.width - 8px);
+        y: Tip.y;
+        width: tip-label.preferred-width + 20px;
+        height: tip-label.preferred-height + 12px;
+        background: Theme.hover;
+        border-width: 1px;
+        border-color: Theme.stroke;
+        border-radius: 6px;
+        tip-label := Text {
+            text: Tip.text;
+            color: Theme.text;
+            font-size: 12px;
+        }
+    }
+}

@@ -1,8 +1,10 @@
 param(
+    # prerelease for testers, manifests stay untouched so nobody updates to it
+    [switch]$Preview,
     [switch]$NoPush
 )
 
-# release tag v<version> marked latest, which the download link follows, manifest-v4.json installer, installerWindows and installerLinux and manifest-v3.json installer point at its assets
+# release tag v<version> marked latest, which the download link follows, manifest-v4.json installer and installerLinux and manifest-v3.json installer point at its assets
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
 
@@ -12,6 +14,19 @@ if (!$NoPush -and (Read-Native git @("-C", $PublicDir, "status", "--porcelain"))
 
 & (Join-Path $PSScriptRoot "build-installer.ps1")
 $version = ([version](Get-Item $SetupAsset).VersionInfo.FileVersion).ToString(3)
+$assets = @($SetupAsset, $LinuxAsset)
+
+if ($Preview) {
+    $tag = "preview-v$version"
+    if ($NoPush) {
+        foreach ($asset in $assets) { Write-Host "release URL: $(Release-AssetUrl $tag (Split-Path $asset -Leaf))" }
+        return
+    }
+    Publish-ReleaseAsset -Path $assets -Tag $tag -Title "CircuitLord's VR Mod Installer v$version preview" -Notes "Preview build for testing, not offered as an update." -Replace -Prerelease
+    Write-Host "published preview v$version to $tag"
+    return
+}
+
 $tag = "v$version"
 $commit = Read-Native git @("-C", $PublicDir, "rev-parse", "HEAD")
 
@@ -24,27 +39,27 @@ function Release-Info([string]$Path) {
     }
 }
 
-# old installers update from installer, so it must stay the setup exe
-$manifest = [ordered]@{}
-foreach ($property in (Read-Manifest).PSObject.Properties) {
-    if ($property.Name -in @("installerWindows", "installerLinux")) { continue }
-    if ($property.Name -ne "installer") { $manifest[$property.Name] = $property.Value; continue }
-    $manifest.installer = Release-Info $SetupAsset
+$manifest = Read-Manifest
+# 2.0.10 and 2.0.11 only update from an app zip, the first Rust release ships one and installerWindows stays on it
+if ($manifest.installerWindows.version -like "2.0.*") {
+    Compress-Archive -Path $SetupAsset -DestinationPath $WindowsAppAsset -Force
     $manifest.installerWindows = Release-Info $WindowsAppAsset
-    $manifest.installerLinux = Release-Info $LinuxAsset
+    $assets += $WindowsAppAsset
 }
-Write-Manifest ([pscustomobject]$manifest)
-# old installers reading manifest-v3.json update to the setup too
+$manifest.installer = Release-Info $SetupAsset
+$manifest.installerLinux = Release-Info $LinuxAsset
+Write-Manifest $manifest
+# 2.0.9 and older read manifest-v3.json
 $old = Get-Content $LegacyManifestPath -Raw | ConvertFrom-Json
 $old.installer = Release-Info $SetupAsset
 Write-Manifest $old $LegacyManifestPath
 
 if ($NoPush) {
     Write-Host "prepared installer v$version, manifests updated"
-    foreach ($asset in @($SetupAsset, $WindowsAppAsset, $LinuxAsset)) { Write-Host "release URL: $(Release-AssetUrl $tag (Split-Path $asset -Leaf))" }
+    foreach ($asset in $assets) { Write-Host "release URL: $(Release-AssetUrl $tag (Split-Path $asset -Leaf))" }
     return
 }
 
-Publish-ReleaseAsset -Path @($SetupAsset, $WindowsAppAsset, $LinuxAsset) -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Notes "Windows: download CircuitLordVRModInstaller.exe. Steam Frame: CircuitLordVRModInstaller-linux-arm64." -Latest
+Publish-ReleaseAsset -Path $assets -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Notes "Windows: download CircuitLordVRModInstaller.exe. Steam Frame: CircuitLordVRModInstaller-linux-arm64." -Latest
 Commit-Manifest "release installer $version"
 Write-Host "published installer v$version"

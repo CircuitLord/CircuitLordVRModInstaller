@@ -1,0 +1,531 @@
+import { Theme, Glyphs, Tip } from "theme.slint";
+
+export component Label inherits Text {
+    color: Theme.text;
+    vertical-alignment: center;
+}
+
+export component DimLabel inherits Label {
+    color: Theme.text-dim;
+    font-size: 11.5px;
+}
+
+export component Icon inherits Path {
+    in property <string> glyph;
+    in property <color> color: Theme.text;
+    commands: root.glyph;
+    fill: root.color;
+    stroke-width: 0px;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 16;
+    viewbox-height: 16;
+}
+
+// shows its tip after a short hover, the window draws the tip above everything
+component TipArea inherits TouchArea {
+    in property <string> tip;
+    property <bool> shown;
+    mouse-cursor: pointer;
+    Timer {
+        interval: 500ms;
+        running: root.has-hover && root.tip != "" && Tip.enabled && !root.shown;
+        triggered => {
+            root.shown = true;
+            Tip.text = root.tip;
+            Tip.x = root.absolute-position.x;
+            Tip.y = root.absolute-position.y + root.height + 6px;
+        }
+    }
+    changed has-hover => {
+        if !self.has-hover && self.shown {
+            self.shown = false;
+            Tip.text = "";
+        }
+    }
+    // a press hides the tip until the pointer leaves, as clicks often open a modal over it
+    changed pressed => {
+        if self.pressed {
+            if self.shown {
+                Tip.text = "";
+            }
+            self.shown = true;
+        }
+    }
+}
+
+export enum ButtonKind { primary, launch, secondary, update, danger, ghost, quiet, quiet-danger }
+
+export component Btn inherits Rectangle {
+    in property <string> text;
+    in property <ButtonKind> kind: primary;
+    in property <bool> enabled: true;
+    in property <length> font-size: 12px;
+    in property <length> padding-x: 14px;
+    in property <length> padding-y: 6px;
+    in property <length> radius-left: 6px;
+    in property <length> radius-right: 6px;
+    in property <string> tooltip;
+    // the Launch kind glows and rings while enabled with pulse, points people at launching right after an install
+    in property <bool> pulse;
+    callback clicked;
+    property <bool> hovered: touch.has-hover && root.enabled;
+    property <bool> quiet: root.kind == ButtonKind.quiet || root.kind == ButtonKind.quiet-danger;
+    property <color> fill: root.kind == ButtonKind.primary || root.kind == ButtonKind.launch ? (root.hovered ? Theme.accent-hover : Theme.accent)
+        : root.kind == ButtonKind.update ? (root.hovered ? Theme.amber-hover : Theme.amber)
+        : root.kind == ButtonKind.danger ? (root.hovered ? Theme.red-hover : Theme.red)
+        : root.kind == ButtonKind.secondary ? (root.hovered ? Theme.stroke : Theme.hover)
+        : root.kind == ButtonKind.ghost ? (root.hovered ? Theme.hover : transparent)
+        : transparent;
+    property <color> foreground: root.kind == ButtonKind.secondary || root.kind == ButtonKind.ghost ? Theme.text
+        : root.kind == ButtonKind.quiet ? (root.hovered ? Theme.text : Theme.text-dim)
+        : root.kind == ButtonKind.quiet-danger ? (root.hovered ? Theme.red : Theme.text-dim)
+        : Theme.text-on-fill;
+    property <bool> pulsing: root.pulse && root.enabled && root.kind == ButtonKind.launch;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    min-width: label.preferred-width + 2 * root.padding-x;
+    preferred-width: self.min-width;
+    max-width: self.min-width;
+    min-height: label.preferred-height + 2 * root.padding-y;
+    preferred-height: self.min-height;
+    max-height: self.min-height;
+
+    if root.pulsing: Rectangle {
+        property <float> phase: mod(animation-tick() / 1200ms, 1);
+        property <float> eased: 1 - pow(1 - self.phase, 3);
+        x: -9px * self.eased;
+        y: -9px * self.eased;
+        width: root.width + 18px * self.eased;
+        height: root.height + 18px * self.eased;
+        border-radius: 8px + 9px * self.eased;
+        border-width: 2px;
+        border-color: Theme.accent;
+        opacity: 1 - self.phase;
+    }
+    Rectangle {
+        property <float> glow: root.pulsing ? (1 - cos(animation-tick() / 600ms * 180deg)) / 2 : 0;
+        background: root.fill;
+        border-top-left-radius: root.radius-left;
+        border-bottom-left-radius: root.radius-left;
+        border-top-right-radius: root.radius-right;
+        border-bottom-right-radius: root.radius-right;
+        border-width: root.kind == ButtonKind.secondary || root.kind == ButtonKind.ghost ? 1px : 0px;
+        border-color: Theme.stroke;
+        drop-shadow-blur: root.pulsing ? 22px : 0px;
+        drop-shadow-color: Theme.accent.with-alpha(0.3 + 0.7 * self.glow);
+        opacity: root.enabled ? 1 : 0.4;
+        label := Text {
+            text: root.text;
+            color: root.foreground;
+            font-size: root.font-size;
+            font-weight: root.quiet ? 400 : 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    touch := TipArea {
+        enabled: root.enabled;
+        tip: root.tooltip;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// dim underlined link at the end of a mod's version line
+export component LinkButton inherits Rectangle {
+    in property <string> text;
+    in property <length> font-size: 11.5px;
+    callback clicked;
+    horizontal-stretch: 0;
+    min-width: label.preferred-width;
+    preferred-width: self.min-width;
+    max-width: self.min-width;
+    min-height: label.preferred-height;
+    label := Text {
+        text: root.text;
+        font-size: root.font-size;
+        color: touch.has-hover ? Theme.text : Theme.text-dim;
+        vertical-alignment: center;
+    }
+    Rectangle {
+        y: label.y + label.height - 2px;
+        height: 1px;
+        background: label.color;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component CheckBadge inherits Rectangle {
+    in property <string> number;
+    in property <bool> done;
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    background: root.done ? Theme.green-fill : Theme.hover;
+    border-width: 1px;
+    border-color: root.done ? Theme.green-fill-border : Theme.stroke;
+    Text {
+        text: root.done ? "✓" : root.number;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: root.done ? Theme.green : Theme.text-dim;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component Tag inherits Rectangle {
+    in property <string> text;
+    in property <color> foreground: Theme.amber;
+    in property <color> fill: Theme.amber-fill;
+    in property <color> edge: Theme.amber-fill-border;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    min-width: label.preferred-width + 12px;
+    preferred-width: self.min-width;
+    max-width: self.min-width;
+    min-height: label.preferred-height + 4px;
+    max-height: self.min-height;
+    border-radius: 6px;
+    background: root.fill;
+    border-width: 1px;
+    border-color: root.edge;
+    label := Text {
+        text: root.text;
+        font-size: 9.5px;
+        font-weight: 600;
+        color: root.foreground;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// green Installed chip sized like a Primary button, with an optional trailing version
+export component InstalledChip inherits Rectangle {
+    in property <string> version;
+    in property <length> font-size: 12px;
+    in property <length> padding-x: 13px;
+    in property <length> padding-y: 6px;
+    in property <length> radius-right: 6px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    min-width: content.preferred-width + 2 * root.padding-x;
+    preferred-width: self.min-width;
+    max-width: self.min-width;
+    min-height: content.preferred-height + 2 * root.padding-y;
+    max-height: self.min-height;
+    background: Theme.green-fill;
+    border-width: 1px;
+    border-color: Theme.green-fill-border;
+    border-top-left-radius: 6px;
+    border-bottom-left-radius: 6px;
+    border-top-right-radius: root.radius-right;
+    border-bottom-right-radius: root.radius-right;
+    content := HorizontalLayout {
+        alignment: center;
+        spacing: 0px;
+        Icon {
+            glyph: Glyphs.check;
+            color: Theme.green;
+            width: 10px;
+            height: 10px;
+            y: (parent.height - self.height) / 2 + 1px;
+        }
+        Rectangle { width: 7px; }
+        Text {
+            text: "Installed";
+            font-size: root.font-size;
+            font-weight: 600;
+            color: Theme.green;
+            vertical-alignment: center;
+        }
+        if root.version != "": HorizontalLayout {
+            Rectangle { width: 5px; }
+            Text {
+                text: root.version;
+                font-size: root.font-size;
+                color: Theme.green.with-alpha(0.85);
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+// 0 install, 1 update, 2 installed
+export component InstallAction inherits HorizontalLayout {
+    in property <int> state;
+    in property <string> label;
+    in property <bool> show-channels;
+    in property <bool> action-enabled: true;
+    callback clicked;
+    // the chevron's bottom right corner in window coordinates
+    callback channels-clicked(length, length);
+    spacing: 0px;
+    horizontal-stretch: 0;
+    alignment: end;
+    if root.state != 2: Btn {
+        text: root.label;
+        kind: root.state == 1 ? ButtonKind.update : ButtonKind.primary;
+        padding-x: 18px;
+        padding-y: 7px;
+        enabled: root.action-enabled;
+        radius-right: root.show-channels ? 0px : 6px;
+        clicked => {
+            root.clicked();
+        }
+    }
+    if root.state == 2: InstalledChip {
+        radius-right: root.show-channels ? 0px : 6px;
+    }
+    if root.show-channels: chevron := Rectangle {
+        property <bool> installed: root.state == 2;
+        width: 28px;
+        background: root.state == 0 ? Theme.accent : root.state == 1 ? Theme.amber : Theme.green-fill;
+        border-top-right-radius: 6px;
+        border-bottom-right-radius: 6px;
+        border-width: self.installed ? 1px : 0px;
+        border-color: Theme.green-fill-border;
+        if !chevron.installed: Rectangle {
+            x: 0px;
+            width: 1px;
+            background: Theme.split-divider;
+        }
+        Rectangle {
+            border-top-right-radius: 6px;
+            border-bottom-right-radius: 6px;
+            background: white.with-alpha(chevron-touch.has-hover ? 0.12 : 0);
+        }
+        Icon {
+            glyph: Glyphs.chevron-down;
+            color: chevron.installed ? Theme.green : Theme.text-on-fill;
+            width: 10px;
+            height: 10px;
+        }
+        chevron-touch := TipArea {
+            tip: "Choose a release channel";
+            clicked => {
+                root.channels-clicked(self.absolute-position.x + self.width, self.absolute-position.y + self.height);
+            }
+        }
+    }
+}
+
+// thin download progress bar
+export component Progress inherits Rectangle {
+    in property <float> value;
+    height: 4px;
+    border-radius: 2px;
+    background: Theme.hover;
+    Rectangle {
+        x: 0px;
+        width: parent.width * clamp(root.value, 0, 1);
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+}
+
+export component ProgressPanel inherits VerticalLayout {
+    in property <string> text;
+    in property <float> value;
+    spacing: 6px;
+    DimLabel {
+        text: root.text;
+    }
+    Progress {
+        value: root.value;
+    }
+}
+
+// indeterminate ring
+export component Spinner inherits Rectangle {
+    property <angle> start: animation-tick() / 1100ms * 360deg;
+    property <angle> sweep: 98deg;
+    property <float> r: 10.5;
+    width: 28px;
+    height: 28px;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 28;
+        viewbox-height: 28;
+        stroke: Theme.stroke;
+        stroke-width: 3px;
+        fill: transparent;
+        MoveTo { x: 14 + root.r; y: 14; }
+        ArcTo { x: 14 - root.r; y: 14; radius-x: root.r; radius-y: root.r; sweep: true; }
+        ArcTo { x: 14 + root.r; y: 14; radius-x: root.r; radius-y: root.r; sweep: true; }
+    }
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 28;
+        viewbox-height: 28;
+        stroke: Theme.accent;
+        stroke-width: 3px;
+        stroke-line-cap: round;
+        fill: transparent;
+        MoveTo { x: 14 + root.r * cos(root.start); y: 14 + root.r * sin(root.start); }
+        ArcTo { x: 14 + root.r * cos(root.start + root.sweep); y: 14 + root.r * sin(root.start + root.sweep); radius-x: root.r; radius-y: root.r; sweep: true; }
+    }
+}
+
+// scroll bar for a Flickable, a slim thumb in a system width gutter
+export component ScrollThumb inherits Rectangle {
+    in-out property <length> content-y;
+    in property <length> content-height;
+    in property <length> visible-height;
+    property <length> range: self.content-height - self.visible-height;
+    property <length> thumb-height: max(24px, self.visible-height * self.visible-height / max(1px, self.content-height));
+    property <length> drag-start;
+    width: 17px;
+    visible: self.range > 0.5px;
+    thumb := Rectangle {
+        x: 2px;
+        width: parent.width - 4px;
+        height: root.thumb-height;
+        y: root.range > 0 ? (-root.content-y / root.range) * (root.visible-height - root.thumb-height) : 0px;
+        border-radius: 4px;
+        background: Theme.stroke;
+        TouchArea {
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down {
+                    root.drag-start = root.content-y;
+                }
+            }
+            moved => {
+                if self.pressed {
+                    root.content-y = clamp(root.drag-start - (self.mouse-y - self.pressed-y) * root.range / max(1px, root.visible-height - root.thumb-height), -root.range, 0px);
+                }
+            }
+        }
+    }
+}
+
+export component Card inherits Rectangle {
+    in property <length> padding-x: 16px;
+    in property <length> padding-y: 13px;
+    in property <bool> hoverable;
+    in property <bool> enabled: true;
+    background: root.hoverable && hover-touch.has-hover ? Theme.hover : Theme.panel;
+    border-width: 1px;
+    border-color: Theme.stroke;
+    border-radius: 8px;
+    hover-touch := TouchArea { }
+    @children
+    // swallows input while disabled
+    if !root.enabled: TouchArea { }
+}
+
+// hops on hover and throws confetti on click
+export component SupportFooter inherits VerticalLayout {
+    callback clicked;
+    property <duration> hop-start: -10s;
+    property <duration> confetti-start: -10s;
+    property <bool> confetti-running;
+    property <length> origin-x;
+    property <length> origin-y;
+    property <int> burst;
+    alignment: start;
+    spacing: 10px;
+    Text {
+        text: "Made for the love of VR by CircuitLord";
+        font-size: 11.5px;
+        font-italic: true;
+        color: Theme.text-dim;
+        horizontal-alignment: center;
+    }
+    HorizontalLayout {
+        alignment: center;
+        button := Rectangle {
+            property <bool> hovered: touch.has-hover;
+            property <float> hop: (animation-tick() - root.hop-start) / 1s;
+            horizontal-stretch: 0;
+            min-width: content.preferred-width + 32px;
+            preferred-width: self.min-width;
+            max-width: self.min-width;
+            height: content.preferred-height + 14px;
+            Rectangle {
+                y: (self.hovered-lift) + parent.hop-offset;
+                property <length> hovered-lift: button.hovered ? -1px : 0px;
+                background: button.hovered ? Theme.support-fill-hover : Theme.support-fill;
+                border-width: 1px;
+                border-color: button.hovered ? Theme.support : Theme.support-fill-border;
+                border-radius: 16px;
+                drop-shadow-blur: button.hovered ? 12px : 0px;
+                drop-shadow-color: Theme.support.with-alpha(0.35);
+                animate background, border-color { duration: 160ms; }
+                content := HorizontalLayout {
+                    alignment: center;
+                    spacing: 7px;
+                    Text {
+                        text: "♥";
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: button.hovered ? Theme.support-hover : Theme.support;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "Support my work";
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: button.hovered ? Theme.support-hover : Theme.support;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            // linear keyframes 0 at 0 s, -3 at 0.16, 1 at 0.27, 0 at 0.45
+            property <length> hop-offset: self.hop < 0 || self.hop > 0.45 ? 0px
+                : self.hop < 0.16 ? -3px * self.hop / 0.16
+                : self.hop < 0.27 ? -3px + 4px * (self.hop - 0.16) / 0.11
+                : 1px - 1px * (self.hop - 0.27) / 0.18;
+            touch := TouchArea {
+                mouse-cursor: pointer;
+                changed has-hover => {
+                    if self.has-hover {
+                        root.hop-start = animation-tick();
+                    }
+                }
+                clicked => {
+                    root.origin-x = self.mouse-x;
+                    root.origin-y = self.mouse-y;
+                    root.burst += 1;
+                    root.confetti-start = animation-tick();
+                    root.confetti-running = true;
+                    root.clicked();
+                }
+            }
+            if root.confetti-running: Rectangle {
+                property <float> t: min(1, (animation-tick() - root.confetti-start) / 800ms);
+                property <float> eased: 1 - pow(1 - self.t, 3);
+                for index in 22: Rectangle {
+                    // a stable pseudo random angle and distance per piece and burst
+                    property <float> random-a: mod(abs(sin((index * 12.9898 + root.burst * 78.233) * 1rad)) * 43758.5453, 1);
+                    property <float> random-b: mod(abs(sin((index * 39.3468 + root.burst * 11.135) * 1rad)) * 24634.6345, 1);
+                    property <angle> angle: self.random-a * 360deg;
+                    property <length> distance: 40px + self.random-b * 50px;
+                    x: root.origin-x - 2.5px + cos(self.angle) * self.distance * parent.eased;
+                    y: root.origin-y - 4px + (sin(self.angle) * self.distance - 30px) * parent.eased;
+                    width: 5px;
+                    height: 8px;
+                    border-radius: 1px;
+                    opacity: 1 - parent.eased;
+                    background: mod(index, 6) == 0 ? Theme.support : mod(index, 6) == 1 ? Theme.amber-hover : mod(index, 6) == 2 ? Theme.green : mod(index, 6) == 3 ? Theme.accent : mod(index, 6) == 4 ? Theme.amber : Theme.support-hover;
+                }
+            }
+            Timer {
+                interval: 800ms;
+                running: root.confetti-running;
+                triggered => {
+                    root.confetti-running = false;
+                }
+            }
+        }
+    }
+}

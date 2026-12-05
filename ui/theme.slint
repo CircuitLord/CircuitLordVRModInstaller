@@ -1,0 +1,58 @@
+// palette, accent picked from the mod icon sky
+export global Theme {
+    out property <color> bg: #14171C;
+    out property <color> panel: #1C2027;
+    out property <color> hover: #252A33;
+    out property <color> stroke: #2C323C;
+    out property <color> text: #E9ECF2;
+    out property <color> text-dim: #939CAB;
+    // text and glyphs sitting on a light semantic fill
+    out property <color> text-on-fill: #0E1216;
+    out property <color> accent: #4FA3E3;
+    out property <color> accent-hover: #66B4EE;
+    out property <color> green: #5FC98B;
+    // amber marks updates and unstable builds
+    out property <color> amber: #E9A94A;
+    out property <color> amber-hover: #F4BA63;
+    out property <color> red: #E06C75;
+    out property <color> red-hover: #E9838B;
+    out property <color> support: #FF5E5B;
+    out property <color> support-hover: #FF7774;
+    // windows close button red, deliberately not our palette red
+    out property <color> close-red: #C42B1C;
+    out property <color> scrim: self.bg.with-alpha(0.85);
+    // every semantic color comes as solid, hover, 12% fill, 30% fill border
+    out property <color> accent-fill: self.accent.with-alpha(0.12);
+    out property <color> accent-fill-border: self.accent.with-alpha(0.3);
+    out property <color> green-fill: self.green.with-alpha(0.12);
+    out property <color> green-fill-border: self.green.with-alpha(0.3);
+    out property <color> amber-fill: self.amber.with-alpha(0.12);
+    out property <color> amber-fill-border: self.amber.with-alpha(0.3);
+    out property <color> split-divider: self.text-on-fill.with-alpha(0.25);
+    out property <color> support-fill: self.support.with-alpha(0.12);
+    out property <color> support-fill-hover: self.support.with-alpha(0.2);
+    out property <color> support-fill-border: self.support.with-alpha(0.45);
+    in property <string> font: "Segoe UI";
+    in property <string> mono-font: "Consolas";
+    // 19px note lines at 12.5px, relative to the font's natural line height
+    in property <float> notes-line-height: 1.14;
+}
+
+// icons on a 16 unit grid, sized like the font glyphs they replace
+export global Glyphs {
+    out property <string> chevron-down: "M0.85,3.65 L8,10.79 15.15,3.65 15.85,4.35 8,12.21 0.15,4.35 Z";
+    out property <string> chevron-right: "M4.73,0.02 L12.71,8 4.73,15.98 4.02,15.27 11.29,8 4.02,0.73 Z";
+    out property <string> check: "M13.65,3.65 L14.35,4.35 6,12.71 1.65,8.35 2.35,7.65 6,11.29 Z";
+    out property <string> download: "M7,0 H8 V11.49 L11.65,7.85 12.35,8.55 7.5,13.41 2.65,8.55 3.35,7.85 7,11.49 Z M2.65,15 H12.35 V16 H2.65 Z";
+    out property <string> puzzle: "M4,3 H7.13 A1.95,1.95 0 1 1 10.87,3 H14 V7.5 H13.26 A0.95,0.95 0 1 0 13.26,8.5 H14 V13 H10.87 A1.95,1.95 0 1 1 7.13,13 H4 V9.87 A1.95,1.95 0 1 1 4,6.13 Z M5,4 V7.5 H4.26 A0.95,0.95 0 1 0 4.26,8.5 H5 V12 H8.5 V12.74 A0.95,0.95 0 1 0 9.5,12.74 V12 H13 V9.87 A1.95,1.95 0 1 1 13,6.13 V4 H9.5 V3.26 A0.95,0.95 0 1 0 8.5,3.26 V4 Z";
+    out property <string> minimize: "M0,6.4 H16 V8 H0 Z";
+    out property <string> close: "M0.92,0 L8,7.08 15.08,0 16,0.92 8.92,8 16,15.08 15.08,16 8,8.92 0.92,16 0,15.08 7.08,8 0,0.92 Z";
+}
+
+// the hovered control's tip, drawn above everything by the window
+export global Tip {
+    in-out property <string> text;
+    in-out property <length> x;
+    in-out property <length> y;
+    in property <bool> enabled: true;
+}

@@ -1,0 +1,64 @@
+[package]
+name = "circuitlord-vr-mod-installer"
+version = "2.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "CircuitLordVRModInstaller"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+futures-channel = "0.3"
+lz4_flex = { version = "0.11", default-features = false, features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2"] }
+ureq = "3"
+zip = { version = "4", default-features = false, features = ["deflate"] }
+
+[target.'cfg(windows)'.dependencies]
+slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-skia", "unstable-winit-030", "raw-window-handle-06"] }
+rfd = { version = "0.15", default-features = false }
+mslnk = "0.1"
+winreg = "0.55"
+windows-sys = { version = "0.60", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# the overlay draws with skia's CPU rasterizer like windows, through slint's renderer in a custom platform
+i-slint-renderer-skia = { version = "=1.19.1", default-features = false }
+# png and jpeg only, no backend pulls the decoders in on the Frame
+i-slint-core = { version = "=1.19.1", features = ["image-decoders"] }
+libc = "0.2"
+libloading = "0.8"
+
+[build-dependencies]
+slint-build = "1.19"
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# subpixel text on the skia software surface, see vendor/i-slint-renderer-skia-1.19.1/PATCH.md
+[patch.crates-io]
+i-slint-renderer-skia = { path = "vendor/i-slint-renderer-skia-1.19.1" }

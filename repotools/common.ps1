@@ -1,10 +1,10 @@
 $ErrorActionPreference = "Stop"
 $PublicDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $PublicSlug = "CircuitLord/CircuitLordVRModInstaller"
-# older manifests are frozen for older installers, v3's installer entry follows each release so they update to the setup
+# older manifests are frozen for older installers, v3's installer entry follows each release so they update to the latest exe
 $ManifestPath = Join-Path $PublicDir "manifest-v4.json"
 $LegacyManifestPath = Join-Path $PublicDir "manifest-v3.json"
-# build-installer.ps1 output, the setup keeps the old portable exe name so the latest download link stays valid
+# build-installer.ps1 output, the exe keeps the old portable exe name so the latest download link stays valid, the app zip is only for 2.0.10 and 2.0.11
 $InstallerDist = Join-Path $PublicDir "dist"
 $SetupAsset = Join-Path $InstallerDist "CircuitLordVRModInstaller.exe"
 $WindowsAppAsset = Join-Path $InstallerDist "CircuitLordVRModInstaller-win-x64.zip"
