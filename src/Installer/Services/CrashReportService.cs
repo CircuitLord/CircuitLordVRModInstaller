@@ -54,6 +54,7 @@ namespace BigWalkVRInstaller.Services
             if (latest != null) AddSessionFiles(logs, latest, "LatestSession");
 
             if (!logs.Any(log => File.Exists(log.Value))) throw new Exception("No Big Walk log files were found.");
+            AddInstallerLogs(logs);
             var windowsEvents = new Dictionary<string, string>
             {
                 ["WindowsCrashEvents.txt"] = Platform.CrashEvents("Big Walk.exe"),
@@ -106,6 +107,7 @@ namespace BigWalkVRInstaller.Services
                 if (File.Exists(path)) files["Frame/" + name] = path;
             }
             if (files.Count == 0) throw new Exception("No Titanfall 2 VR crash files were found.");
+            AddInstallerLogs(files);
 
             var record = OwnedFileStore.Read(gamePath, "Titanfall2VR");
             var plugin = Path.Combine(profile, "plugins", "Titanfall2VR.dll");
@@ -132,6 +134,12 @@ namespace BigWalkVRInstaller.Services
                 using (var writer = new StreamWriter(entry.Open())) writer.Write(JsonUtil.Serialize(metadata));
             }
             return reportPath;
+        }
+
+        static void AddInstallerLogs(IDictionary<string, string> files)
+        {
+            foreach (var path in new[] { Log.FilePath, Log.OldFilePath })
+                if (File.Exists(path)) files["Installer/" + Path.GetFileName(path)] = path;
         }
 
         static string ReportPath(string directory, string name) => Path.Combine(directory, $"{name}-CrashReport-{DateTime.Now:yyyyMMdd-HHmmss}.zip");

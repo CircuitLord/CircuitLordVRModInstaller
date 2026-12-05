@@ -245,7 +245,7 @@ namespace BigWalkVRInstaller
             }
             catch (Exception ex)
             {
-                Status($"Couldn't load the download list from {AppSettings.ManifestUrl}:\n{RepoClient.DescribeError(ex)}", true);
+                Status($"Couldn't load the download list from {AppSettings.ManifestUrl}:\n{RepoClient.DescribeError(ex)}", true, ex);
             }
 
             ModsList.ItemsSource = _mods.Where(mod => !mod.Available.core).ToList();
@@ -421,7 +421,7 @@ namespace BigWalkVRInstaller
             }
             catch (Exception ex)
             {
-                Status($"{mod.Name} install failed: {ex.Message}", true);
+                Status($"{mod.Name} install failed: {ex.Message}", true, ex);
             }
             finally
             {
@@ -452,7 +452,7 @@ namespace BigWalkVRInstaller
             }
             catch (Exception ex)
             {
-                Status($"{mod.Name} uninstall failed: {ex.Message}", true);
+                Status($"{mod.Name} uninstall failed: {ex.Message}", true, ex);
             }
             await Refresh();
         }
@@ -500,7 +500,7 @@ namespace BigWalkVRInstaller
             }
             catch (Exception ex)
             {
-                Status($"Restore failed: {ex.Message}", true);
+                Status($"Restore failed: {ex.Message}", true, ex);
             }
             await Refresh();
             if (verify) await ShowVerifyGameFiles();
@@ -543,7 +543,7 @@ namespace BigWalkVRInstaller
             }
             catch (Exception ex)
             {
-                Status($"BepInEx install failed: {ex.Message}", true);
+                Status($"BepInEx install failed: {ex.Message}", true, ex);
             }
             finally
             {
@@ -566,7 +566,7 @@ namespace BigWalkVRInstaller
             }
             catch (Exception ex)
             {
-                Status($"Titanfall 2 VR install failed: {ex.Message}", true);
+                Status($"Titanfall 2 VR install failed: {ex.Message}", true, ex);
             }
             finally
             {
@@ -664,7 +664,7 @@ namespace BigWalkVRInstaller
             }
             catch (Exception ex)
             {
-                Status($"Titanfall 2 VR uninstall failed: {ex.Message}", true);
+                Status($"Titanfall 2 VR uninstall failed: {ex.Message}", true, ex);
             }
             RefreshTitanfallState();
             UpdateGameCards();
@@ -687,7 +687,7 @@ namespace BigWalkVRInstaller
             }
             catch (Exception ex)
             {
-                Status($"Couldn't open the EA app: {ex.Message}", true);
+                Status($"Couldn't open the EA app: {ex.Message}", true, ex);
                 return;
             }
             if (!await Confirm("Sign in to EA app", "Sign in and stay signed in so Titanfall 2 VR can start without asking in VR.", "I'm signed in", danger: false)) return;
@@ -723,7 +723,7 @@ namespace BigWalkVRInstaller
             }
             catch (Exception ex)
             {
-                Status($"Texture optimization failed: {ex.Message}", true);
+                Status($"Texture optimization failed: {ex.Message}", true, ex);
                 return false;
             }
             finally
@@ -776,7 +776,7 @@ namespace BigWalkVRInstaller
                 }
                 catch (Exception ex)
                 {
-                    Status($"Launch failed: {ex.Message}", true);
+                    Status($"Launch failed: {ex.Message}", true, ex);
                 }
                 finally
                 {
@@ -809,7 +809,7 @@ namespace BigWalkVRInstaller
             }
             catch (Exception ex)
             {
-                Status($"Launch failed: {ex.Message}", true);
+                Status($"Launch failed: {ex.Message}", true, ex);
             }
         }
 
@@ -1002,7 +1002,7 @@ namespace BigWalkVRInstaller
             }
             catch (Exception ex)
             {
-                Status(ex.Message, true);
+                Status(ex.Message, true, ex);
                 return false;
             }
         }
@@ -1128,14 +1128,14 @@ namespace BigWalkVRInstaller
             }
             catch (Exception ex)
             {
-                Status($"Couldn't create the crash report: {ex.Message}", true);
+                Status($"Couldn't create the crash report: {ex.Message}", true, ex);
             }
         }
 
         void Open(Action action)
         {
             try { action(); }
-            catch (Exception ex) { Status($"Couldn't open that: {ex.Message}", true); }
+            catch (Exception ex) { Status($"Couldn't open that: {ex.Message}", true, ex); }
         }
 
         async void SelfUpdate_Click(object sender, RoutedEventArgs e)
@@ -1261,8 +1261,11 @@ namespace BigWalkVRInstaller
         void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
         void Close_Click(object sender, RoutedEventArgs e) => Close();
 
-        void Status(string text, bool error = false)
+        // errors open the logs tab so they're never hidden
+        void Status(string text, bool error = false, Exception exception = null)
         {
+            Log.Write((error ? "error: " : "") + text + (exception != null ? Environment.NewLine + exception : ""));
+            if (error) NavLogs.IsChecked = true;
             _logs.Add(new LogEntry { Time = DateTime.Now.ToString("HH:mm:ss"), Message = text, IsError = error });
             LogsView.ScrollToEnd();
         }

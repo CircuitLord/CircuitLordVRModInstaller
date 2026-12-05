@@ -57,6 +57,7 @@ namespace BigWalkVRInstaller.Services
         public static async Task<byte[]> Download(string url, string expectedSha256, IProgress<double> progress = null)
         {
             ValidateSha256(expectedSha256);
+            Log.Write("download " + url);
 
             byte[] bytes;
             if (LocalManifest != null && new Uri(url).IsFile)
@@ -76,6 +77,7 @@ namespace BigWalkVRInstaller.Services
             }
 
             var actual = Sha256(bytes);
+            Log.Write($"downloaded {bytes.Length} bytes, sha256 {actual}");
             if (!string.Equals(actual, expectedSha256, StringComparison.OrdinalIgnoreCase))
                 throw new Exception($"sha256 mismatch for {url}");
             return bytes;
@@ -90,6 +92,7 @@ namespace BigWalkVRInstaller.Services
                 var cached = await Task.Run(() => File.ReadAllBytes(path));
                 if (string.Equals(Sha256(cached), expectedSha256, StringComparison.OrdinalIgnoreCase))
                 {
+                    Log.Write("using verified cache " + path);
                     progress?.Report(1);
                     return cached;
                 }

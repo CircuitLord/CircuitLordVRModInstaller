@@ -83,7 +83,12 @@ namespace BigWalkVRInstaller.Installers
         public void Install(byte[] northstarPackage, byte[] modPackage, string channel, IProgress<double> progress, bool custom = false)
         {
             var work = Path.Combine(Path.GetTempPath(), "Titanfall2VR-install-" + Guid.NewGuid().ToString("N"));
-            try { Install(northstarPackage, modPackage, channel, work, progress, custom); }
+            Log.Write($"titanfall install into {GamePath} channel={channel ?? "stable"} custom={custom} previous={Record?.version ?? "none"} work={work}");
+            try
+            {
+                Install(northstarPackage, modPackage, channel, work, progress, custom);
+                Log.Write("titanfall install done, version " + Record.version);
+            }
             finally { if (Directory.Exists(work)) Directory.Delete(work, true); }
         }
 
@@ -122,6 +127,7 @@ namespace BigWalkVRInstaller.Installers
                     ?? throw new Exception("Titanfall 2 VR package is missing " + Platform.AssetPatcherName);
                 using (var reader = new StreamReader(releaseEntry.Open()))
                     release = JsonUtil.Deserialize<ReleaseInfo>(reader.ReadToEnd());
+                Log.Write("package release " + release.version);
 
                 // before anything in the game folder changes
                 var assets = BuildGameAssets(patcher, modArchive, work, built => progress.Report(AssetShare * built));
@@ -138,6 +144,7 @@ namespace BigWalkVRInstaller.Installers
                 foreach (var file in Directory.GetFiles(assets, "*", SearchOption.AllDirectories))
                     files.Add((new FileInfo(file).Length, () => Copy(file, ProfileName + "/" + file.Substring(assets.Length + 1).Replace('\\', '/'), written)));
 
+                Log.Write($"writing {files.Count} files");
                 var total = files.Sum(file => file.size);
                 long done = 0;
                 foreach (var file in files)
@@ -148,7 +155,9 @@ namespace BigWalkVRInstaller.Installers
                 }
             }
 
+            Log.Write("removing stale files");
             if (previous?.files != null) InstallerFileSystem.RemoveStaleFiles(GamePath, previous.files, written);
+            Log.Write("writing install record");
             OwnedFileStore.Write(GamePath, new InstallRecord
             {
                 id = InstallerId,
@@ -181,6 +190,7 @@ namespace BigWalkVRInstaller.Installers
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
             };
+            Log.Write("asset patcher: " + info.FileName + " " + info.Arguments);
             using (var process = Process.Start(info))
             {
                 var error = process.StandardError.ReadToEndAsync();
@@ -190,8 +200,10 @@ namespace BigWalkVRInstaller.Installers
                 {
                     var parts = line.Split(' ');
                     if (parts[0] == "progress") built((double)long.Parse(parts[1]) / long.Parse(parts[2]));
+                    else Log.Write("asset patcher: " + line);
                 }
                 process.WaitForExit();
+                Log.Write($"asset patcher exit {process.ExitCode}: {error.Result.Trim()}");
                 if (process.ExitCode != 0) throw new Exception("Couldn't build the mod's game assets: " + error.Result.Trim());
             }
             return assets;
@@ -203,21 +215,23 @@ namespace BigWalkVRInstaller.Installers
         void Extract(ZipArchiveEntry entry, string relativePath, ICollection<string> written)
         {
             var destination = Destination(relativePath, written);
-            // linux extracts the zip's read only modes, such as Northstar's 0555 dlls, so overwriting would fail
-            File.Delete(destination);
             entry.ExtractToFile(destination);
             // the frame launcher's scripts run each other
             if (relativePath.EndsWith(".sh", StringComparison.Ordinal)) Platform.MarkExecutable(destination);
         }
 
         void Copy(string file, string relativePath, ICollection<string> written) =>
-            File.Copy(file, Destination(relativePath, written), true);
+            File.Copy(file, Destination(relativePath, written));
 
+        // the cleared path for a package file
         string Destination(string relativePath, ICollection<string> written)
         {
             var normalized = InstallerFileSystem.Normalize(relativePath);
             var destination = InstallerFileSystem.ResolveInside(GamePath, normalized);
+            Log.Write("write " + normalized);
             Directory.CreateDirectory(Path.GetDirectoryName(destination));
+            // linux keeps read only modes from zips and patched assets, such as Northstar's 0555 dlls, so overwriting in place fails
+            File.Delete(destination);
             written.Add(normalized);
             return destination;
         }
