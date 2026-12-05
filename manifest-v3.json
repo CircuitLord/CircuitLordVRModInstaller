@@ -2,10 +2,10 @@
     "schemaVersion":  3,
     "name":  "Big Walk Mods",
     "installer":  {
-                      "version":  "2.0.11",
-                      "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.0.11/CircuitLordVRModInstaller.exe",
-                      "sha256":  "9118dda12b3f3f2402738c3fd2d1d08a0e8486c65c6c2ca84a1c7cb6820bd8ae",
-                      "commit":  "2292b45df28de958f0015dac0bb8cff39cc27eb7"
+                      "version":  "2.1.0",
+                      "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.1.0/CircuitLordVRModInstaller.exe",
+                      "sha256":  "d615a508e3bbbcff6368e192db65723710d118cb3f7b30737820bf7f3fb81ce7",
+                      "commit":  "25105859d720902306faf7627add4081cdda7c74"
                   },
     "bepinex":  {
                     "version":  "6.0.755",

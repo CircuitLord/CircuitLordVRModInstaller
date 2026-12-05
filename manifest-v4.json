@@ -2,22 +2,22 @@
     "schemaVersion":  4,
     "name":  "Big Walk Mods",
     "installer":  {
-                      "version":  "2.0.11",
-                      "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.0.11/CircuitLordVRModInstaller.exe",
-                      "sha256":  "9118dda12b3f3f2402738c3fd2d1d08a0e8486c65c6c2ca84a1c7cb6820bd8ae",
-                      "commit":  "2292b45df28de958f0015dac0bb8cff39cc27eb7"
+                      "version":  "2.1.0",
+                      "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.1.0/CircuitLordVRModInstaller.exe",
+                      "sha256":  "d615a508e3bbbcff6368e192db65723710d118cb3f7b30737820bf7f3fb81ce7",
+                      "commit":  "25105859d720902306faf7627add4081cdda7c74"
                   },
     "installerWindows":  {
-                             "version":  "2.0.11",
-                             "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.0.11/CircuitLordVRModInstaller-win-x64.zip",
-                             "sha256":  "91840b48760fa16a6a5375ccf5f19f43854e6066bd57976d455b85969be66283",
-                             "commit":  "2292b45df28de958f0015dac0bb8cff39cc27eb7"
+                             "version":  "2.1.0",
+                             "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.1.0/CircuitLordVRModInstaller-win-x64.zip",
+                             "sha256":  "17a450d7663b4350123191140e74321bd6ee1b04a2302bdf09ee5f0747b281b8",
+                             "commit":  "25105859d720902306faf7627add4081cdda7c74"
                          },
     "installerLinux":  {
-                           "version":  "2.0.11",
-                           "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.0.11/CircuitLordVRModInstaller-linux-arm64",
-                           "sha256":  "df9ffb3dab5b274b09b0db97929577be21d60b62514d45dac8f76c04e4cb513c",
-                           "commit":  "2292b45df28de958f0015dac0bb8cff39cc27eb7"
+                           "version":  "2.1.0",
+                           "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.1.0/CircuitLordVRModInstaller-linux-arm64",
+                           "sha256":  "8eb2b58a9a216c4e59fe6505fdc27e57e142f0b82c786e47bb74119d7b84d5d2",
+                           "commit":  "25105859d720902306faf7627add4081cdda7c74"
                        },
     "bepinex":  {
                     "version":  "6.0.755",
