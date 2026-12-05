@@ -4,7 +4,7 @@ $PublicSlug = "CircuitLord/CircuitLordVRModInstaller"
 # older manifests are frozen for older installers, v3's installer entry follows each release so they update to the latest exe
 $ManifestPath = Join-Path $PublicDir "manifest-v4.json"
 $LegacyManifestPath = Join-Path $PublicDir "manifest-v3.json"
-# build-installer.ps1 output, the exe keeps the old portable exe name so the latest download link stays valid, the app zip is only for 2.0.10 and 2.0.11
+# build output, the exe keeps the old portable exe name so the latest download link stays valid, the app zip is only for 2.0.10 and 2.0.11
 $InstallerDist = Join-Path $PublicDir "dist"
 $SetupAsset = Join-Path $InstallerDist "CircuitLordVRModInstaller.exe"
 $WindowsAppAsset = Join-Path $InstallerDist "CircuitLordVRModInstaller-win-x64.zip"
@@ -70,5 +70,5 @@ function Publish-ReleaseAsset([string[]]$Path, [string]$Tag, [string]$Title, [st
 function Commit-Manifest([string]$Message) {
     if ((Invoke-Native git @("-C", $PublicDir, "add", "--", (Split-Path $ManifestPath -Leaf), (Split-Path $LegacyManifestPath -Leaf))) -ne 0) { throw "git add failed" }
     if ((Invoke-Native git @("-C", $PublicDir, "commit", "-m", $Message)) -ne 0) { throw "git commit failed" }
-    if ((Invoke-Native git @("-C", $PublicDir, "push")) -ne 0) { throw "git push failed" }
+    if ((Invoke-Native git @("-C", $PublicDir, "push", "origin", "HEAD")) -ne 0) { throw "git push failed" }
 }

@@ -3,7 +3,7 @@ param(
     [string]$Version
 )
 
-# builds the Windows exe and the Steam Frame binary into dist
+# local builds of the Windows exe and the Steam Frame binary into dist, releases build in .github/workflows/release-installer.yml
 # the Frame binary cross builds in Docker, see frame.Dockerfile
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")

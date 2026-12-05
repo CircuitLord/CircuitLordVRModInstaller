@@ -1,27 +1,24 @@
 param(
     # prerelease for testers, manifests stay untouched so nobody updates to it
-    [switch]$Preview,
-    [switch]$NoPush
+    [switch]$Preview
 )
 
+# run by .github/workflows/release-installer.yml once dist holds both builds
 # release tag v<version> marked latest, which the download link follows, manifest-v4.json installer and installerLinux and manifest-v3.json installer point at its assets
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
 
-if (!$NoPush -and (Read-Native git @("-C", $PublicDir, "status", "--porcelain"))) {
+if (Read-Native git @("-C", $PublicDir, "status", "--porcelain")) {
     throw "commit the installer repo before publishing"
 }
-
-& (Join-Path $PSScriptRoot "build-installer.ps1")
-$version = ([version](Get-Item $SetupAsset).VersionInfo.FileVersion).ToString(3)
 $assets = @($SetupAsset, $LinuxAsset)
+foreach ($asset in $assets) {
+    if (!(Test-Path $asset)) { throw "missing build $asset" }
+}
+$version = ([version](Get-Item $SetupAsset).VersionInfo.FileVersion).ToString(3)
 
 if ($Preview) {
     $tag = "preview-v$version"
-    if ($NoPush) {
-        foreach ($asset in $assets) { Write-Host "release URL: $(Release-AssetUrl $tag (Split-Path $asset -Leaf))" }
-        return
-    }
     Publish-ReleaseAsset -Path $assets -Tag $tag -Title "CircuitLord's VR Mod Installer v$version preview" -Notes "Preview build for testing, not offered as an update." -Replace -Prerelease
     Write-Host "published preview v$version to $tag"
     return
@@ -53,12 +50,6 @@ Write-Manifest $manifest
 $old = Get-Content $LegacyManifestPath -Raw | ConvertFrom-Json
 $old.installer = Release-Info $SetupAsset
 Write-Manifest $old $LegacyManifestPath
-
-if ($NoPush) {
-    Write-Host "prepared installer v$version, manifests updated"
-    foreach ($asset in $assets) { Write-Host "release URL: $(Release-AssetUrl $tag (Split-Path $asset -Leaf))" }
-    return
-}
 
 Publish-ReleaseAsset -Path $assets -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Notes "Windows: download CircuitLordVRModInstaller.exe. Steam Frame: CircuitLordVRModInstaller-linux-arm64." -Latest
 Commit-Manifest "release installer $version"

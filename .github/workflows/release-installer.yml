@@ -1,0 +1,65 @@
+# builds both platforms and publishes them, preview makes a prerelease that no installer updates to
+name: Release installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        type: choice
+        options: [preview, release]
+        default: preview
+
+concurrency: release-installer
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: target/release/CircuitLordVRModInstaller.exe
+          if-no-files-found: error
+
+  # glibc 2.35 matches what the Steam Frame build has always required
+  frame:
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libfreetype-dev libfontconfig1-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release && mv target/release/CircuitLordVRModInstaller target/release/CircuitLordVRModInstaller-linux-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frame
+          path: target/release/CircuitLordVRModInstaller-linux-arm64
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, frame]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - if: inputs.channel == 'release' && github.ref != 'refs/heads/main'
+        run: throw "releases publish from main, the manifests installers read live there"
+        shell: pwsh
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        shell: pwsh
+      # windows powershell writes the manifests in the same format as before
+      - run: ./repotools/publish-installer.ps1 -Preview:$${{ inputs.channel == 'preview' }}
+        shell: powershell

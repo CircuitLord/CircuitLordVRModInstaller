@@ -57,7 +57,7 @@ Written in Rust with [Slint](https://slint.dev). Needs Rust, PowerShell 7, and D
 pwsh repotools/build-installer.ps1
 ```
 
-Output is the Windows installer `dist/CircuitLordVRModInstaller.exe` and the Steam Frame binary `dist/CircuitLordVRModInstaller-linux-arm64`. `repotools/publish-installer.ps1` releases them, or `-Preview` publishes a prerelease without offering it as an update.
+Output is the Windows installer `dist/CircuitLordVRModInstaller.exe` and the Steam Frame binary `dist/CircuitLordVRModInstaller-linux-arm64`. Releases build and publish from the Release installer GitHub Actions workflow. `preview` makes a prerelease that isn't offered as an update, `release` publishes to everyone.
 
 For a debug build on Windows, run `cargo run`.
 
