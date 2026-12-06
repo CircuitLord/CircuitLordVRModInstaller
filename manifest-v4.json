@@ -1,147 +1,149 @@
 {
-  "schemaVersion": 4,
-  "name": "Big Walk Mods",
-  "installer": {
-    "version": "2.1.0",
-    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.1.0/CircuitLordVRModInstaller.exe",
-    "sha256": "d615a508e3bbbcff6368e192db65723710d118cb3f7b30737820bf7f3fb81ce7",
-    "commit": "25105859d720902306faf7627add4081cdda7c74"
-  },
-  "installerWindows": {
-    "version": "2.1.0",
-    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.1.0/CircuitLordVRModInstaller-win-x64.zip",
-    "sha256": "17a450d7663b4350123191140e74321bd6ee1b04a2302bdf09ee5f0747b281b8",
-    "commit": "25105859d720902306faf7627add4081cdda7c74"
-  },
-  "installerLinux": {
-    "version": "2.1.0",
-    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.1.0/CircuitLordVRModInstaller-linux-arm64",
-    "sha256": "8eb2b58a9a216c4e59fe6505fdc27e57e142f0b82c786e47bb74119d7b84d5d2",
-    "commit": "25105859d720902306faf7627add4081cdda7c74"
-  },
-  "bepinex": {
-    "version": "6.0.755",
-    "url": "https://thunderstore.io/package/download/BepInEx/BepInExPack_IL2CPP/6.0.755/",
-    "sha256": "a3ec977c7760c6045b742a9bf3e59c7b11baa80b023f402ebdbff07bad6b0d96"
-  },
-  "mods": [
-    {
-      "id": "BigWalkVR",
-      "name": "Big Walk VR",
-      "author": "CircuitLord",
-      "version": "1.2.6",
-      "description": "Full multiplayer-compatible SteamVR support for Big Walk.",
-      "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/BigWalkVR-1.2.6.zip",
-      "sha256": "0a6a6b1dfb44159b0ee36b9d35ddaf4f71ae81b3cd0840a3e6446057bdbc701c",
-      "size": 20318339,
-      "core": true,
-      "preserve": [
-        "BepInEx\\plugins\\BigWalkVR\\BigWalkVR.ItemOffsets.json"
-      ],
-      "tokenize": [],
-      "channels": [
-        {
-          "id": "beta",
-          "description": "New features, may be unstable",
-          "version": "1.2.6",
-          "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/BigWalkVR-beta-1.2.6.zip",
-          "sha256": "87b662a54b6d1ec0905578407f79ed75b472895ebbfd11e4e05c87f8cc505172",
-          "size": 20318339
-        }
-      ],
-      "news": [
-        {
-          "date": "2026-12-04",
-          "title": "Big Walk VR v1.2.6",
-          "notes": "Changes:\n- Implemented texture streaming, which massively reduces memory usage\n- Improved foliage density\n- Misc crash/performance fixes"
-        },
-        {
-          "date": "2026-11-26",
-          "title": "Big Walk VR v1.2.2",
-          "notes": "Changes:\n- improved throwing\n- with toggle grip on, releasing the grip button drops the held item\n- new VR gesture HUD to show what poses you're sending for flat players\n- fixed bug where VR gestures were incorrectly converted when sending to flat players\n- held props are now properly sent to flat players at chest height or overhead depending on where you hold it"
-        },
-        {
-          "date": "2026-11-23",
-          "title": "Big Walk VR v1.2.1",
-          "notes": "Changes:\n- crouch on right stick down\n- added toggle grip\n- ported to OpenXR\n- CPU and GPU performance improvements\n- added desktop mirror by default and made window not steal mouse input\n\nPlease report issues on the Discord!"
-        }
-      ]
-    }
-  ],
-  "titanfall2vr": {
-    "id": "Titanfall2VR",
-    "name": "Titanfall 2 VR",
-    "author": "CircuitLord",
-    "description": "OpenXR campaign VR support for Titanfall 2.",
-    "version": "1.0.33",
-    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/Titanfall2VR-1.0.33.zip",
-    "sha256": "4b388db7d36b404dbe33b7c6fd9fe78aae1e5c65e32778bf3de3030a2d8c6f53",
-    "size": 74291499,
-    "channels": [
-      {
-        "id": "beta",
-        "description": "New features, may be unstable",
-        "version": "1.0.31",
-        "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/Titanfall2VR-beta-1.0.31.zip",
-        "sha256": "98ad4a77fc2a524687ea8b05a4ea53171f389e9876135578b8ddd2a18126ed2e",
-        "size": 74136094
-      }
-    ],
-    "news": [
-      {
-        "date": "2026-11-14",
-        "title": "Multiplayer Open Beta has concluded",
-        "notes": "Thank you guys for playing! Over 3500 unique players logged on to try the beta! I've got a lot of balance changes to make and missing features to add, but multiplayer will return!\n\nJoin the Discord for more details, and to fill out the multiplayer feedback form!\nhttps://discord.gg/MTKwud2cCP"
-      }
-    ],
-    "changes": [
-      {
-        "version": "1.0.33",
-        "date": "2026-11-26",
-        "notes": "adding some helpful stuff for left handed people, lowkey forgot sorry this took so long!\n\nChanges:\n- added stick-swap support\n- swap jump/dash input\n- steam should now track playtime in the VR mod"
-      },
-      {
-        "version": "1.0.32",
-        "date": "2026-11-21",
-        "notes": "Highlights:\n- added \"None\" turning option\n- adjusted how joystick input was calculated to fix some people who were unable to wallrun or walk at full speed\n- fixed pilot hud status messages not rendering in VR\n- converted more cutscenes into VR, one with full VR interactions"
-      },
-      {
-        "version": "1.0.29",
-        "date": "2026-11-17",
-        "notes": "Stable full release of all the beta features!\n\nHighlights:\n- Steam Frame support! Finger tracking + updated tutorials\n- Configurable laser sights!\n- Magazine physics! Grab, throw, and knock them out of guns!\n- Gun trigger animations and improved hand poses"
-      },
-      {
-        "version": "1.0.25",
-        "date": "2026-10-24",
-        "notes": "Changes:\n- added support for ticks and satchels\n- fixed offset when two-handing archer, thunderbolt, or arc gun\n- fixed Ronin sword core preventing ability use\n- fixed grab pose for EPG mag"
-      },
-      {
-        "version": "1.0.24",
-        "date": "2026-10-23",
-        "notes": "The biggest update for TF2VR by far!\n\nHighlights:\n- Brand new head-based Titan control scheme\n- Improved and standardized mag grab poses on all guns\n- \"Shimmer Reduction\" graphics setting, massively reduces jagged edges for very little perf cost!\n- Tons of other polish and bug-fixes!\n\nJoin the Discord to see the full changelog!"
-      }
-    ]
-  },
-  "titanfall2addons": [
-    {
-      "id": "Titanfall2VR_bhaptics",
-      "name": "bHaptics Support",
-      "author": "floh-bhaptics",
-      "version": "1.7.2",
-      "url": "https://github.com/floh-bhaptics/Titanfall2VR_bhaptics/releases/download/v1.7.2/Titanfall2VR_bhaptics.zip",
-      "sha256": "479d5ed8b021b97bac6bb0bb470972f302b3d9ddc1cad5d580379e55a6855741",
-      "size": 1581815,
-      "repository": "https://github.com/floh-bhaptics/Titanfall2VR_bhaptics"
-    }
-  ],
-  "titanfall2vrFrame": {
-    "id": "Titanfall2VR",
-    "name": "Titanfall 2 VR",
-    "author": "CircuitLord",
-    "description": "OpenXR campaign VR support for Titanfall 2.",
-    "version": "1.0.45",
-    "url": "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/Titanfall2VR-1.0.45.zip",
-    "sha256": "b08fb80538d59aecb4fc4612114c3481641374a05b762aa59b53c8aea2b64464",
-    "size": 87262207
-  }
+    "schemaVersion":  4,
+    "name":  "Big Walk Mods",
+    "installer":  {
+                      "version":  "2.1.0",
+                      "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.1.0/CircuitLordVRModInstaller.exe",
+                      "sha256":  "d615a508e3bbbcff6368e192db65723710d118cb3f7b30737820bf7f3fb81ce7",
+                      "commit":  "25105859d720902306faf7627add4081cdda7c74"
+                  },
+    "installerWindows":  {
+                             "version":  "2.1.0",
+                             "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.1.0/CircuitLordVRModInstaller-win-x64.zip",
+                             "sha256":  "17a450d7663b4350123191140e74321bd6ee1b04a2302bdf09ee5f0747b281b8",
+                             "commit":  "25105859d720902306faf7627add4081cdda7c74"
+                         },
+    "installerLinux":  {
+                           "version":  "2.1.0",
+                           "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/v2.1.0/CircuitLordVRModInstaller-linux-arm64",
+                           "sha256":  "8eb2b58a9a216c4e59fe6505fdc27e57e142f0b82c786e47bb74119d7b84d5d2",
+                           "commit":  "25105859d720902306faf7627add4081cdda7c74"
+                       },
+    "bepinex":  {
+                    "version":  "6.0.755",
+                    "url":  "https://thunderstore.io/package/download/BepInEx/BepInExPack_IL2CPP/6.0.755/",
+                    "sha256":  "a3ec977c7760c6045b742a9bf3e59c7b11baa80b023f402ebdbff07bad6b0d96"
+                },
+    "mods":  [
+                 {
+                     "id":  "BigWalkVR",
+                     "name":  "Big Walk VR",
+                     "author":  "CircuitLord",
+                     "version":  "1.2.7",
+                     "description":  "Full multiplayer-compatible SteamVR support for Big Walk.",
+                     "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/BigWalkVR-1.2.7.zip",
+                     "sha256":  "ccb1f14a63b1b1f9500b76f1f72d2876c26e79d4e7d4dc5d05921b066b906236",
+                     "size":  20318350,
+                     "core":  true,
+                     "preserve":  [
+                                      "BepInEx\\plugins\\BigWalkVR\\BigWalkVR.ItemOffsets.json"
+                                  ],
+                     "tokenize":  [
+
+                                  ],
+                     "channels":  [
+                                      {
+                                          "id":  "beta",
+                                          "description":  "New features, may be unstable",
+                                          "version":  "1.2.6",
+                                          "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/BigWalkVR-beta-1.2.6.zip",
+                                          "sha256":  "87b662a54b6d1ec0905578407f79ed75b472895ebbfd11e4e05c87f8cc505172",
+                                          "size":  20318339
+                                      }
+                                  ],
+                     "news":  [
+                                  {
+                                      "date":  "2026-12-04",
+                                      "title":  "Big Walk VR v1.2.6",
+                                      "notes":  "Changes:\n- Implemented texture streaming, which massively reduces memory usage\n- Improved foliage density\n- Misc crash/performance fixes"
+                                  },
+                                  {
+                                      "date":  "2026-11-26",
+                                      "title":  "Big Walk VR v1.2.2",
+                                      "notes":  "Changes:\n- improved throwing\n- with toggle grip on, releasing the grip button drops the held item\n- new VR gesture HUD to show what poses you\u0027re sending for flat players\n- fixed bug where VR gestures were incorrectly converted when sending to flat players\n- held props are now properly sent to flat players at chest height or overhead depending on where you hold it"
+                                  },
+                                  {
+                                      "date":  "2026-11-23",
+                                      "title":  "Big Walk VR v1.2.1",
+                                      "notes":  "Changes:\n- crouch on right stick down\n- added toggle grip\n- ported to OpenXR\n- CPU and GPU performance improvements\n- added desktop mirror by default and made window not steal mouse input\n\nPlease report issues on the Discord!"
+                                  }
+                              ]
+                 }
+             ],
+    "titanfall2vr":  {
+                         "id":  "Titanfall2VR",
+                         "name":  "Titanfall 2 VR",
+                         "author":  "CircuitLord",
+                         "description":  "OpenXR campaign VR support for Titanfall 2.",
+                         "version":  "1.0.33",
+                         "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/Titanfall2VR-1.0.33.zip",
+                         "sha256":  "4b388db7d36b404dbe33b7c6fd9fe78aae1e5c65e32778bf3de3030a2d8c6f53",
+                         "size":  74291499,
+                         "channels":  [
+                                          {
+                                              "id":  "beta",
+                                              "description":  "New features, may be unstable",
+                                              "version":  "1.0.31",
+                                              "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/Titanfall2VR-beta-1.0.31.zip",
+                                              "sha256":  "98ad4a77fc2a524687ea8b05a4ea53171f389e9876135578b8ddd2a18126ed2e",
+                                              "size":  74136094
+                                          }
+                                      ],
+                         "news":  [
+                                      {
+                                          "date":  "2026-11-14",
+                                          "title":  "Multiplayer Open Beta has concluded",
+                                          "notes":  "Thank you guys for playing! Over 3500 unique players logged on to try the beta! I\u0027ve got a lot of balance changes to make and missing features to add, but multiplayer will return!\n\nJoin the Discord for more details, and to fill out the multiplayer feedback form!\nhttps://discord.gg/MTKwud2cCP"
+                                      }
+                                  ],
+                         "changes":  [
+                                         {
+                                             "version":  "1.0.33",
+                                             "date":  "2026-11-26",
+                                             "notes":  "adding some helpful stuff for left handed people, lowkey forgot sorry this took so long!\n\nChanges:\n- added stick-swap support\n- swap jump/dash input\n- steam should now track playtime in the VR mod"
+                                         },
+                                         {
+                                             "version":  "1.0.32",
+                                             "date":  "2026-11-21",
+                                             "notes":  "Highlights:\n- added \"None\" turning option\n- adjusted how joystick input was calculated to fix some people who were unable to wallrun or walk at full speed\n- fixed pilot hud status messages not rendering in VR\n- converted more cutscenes into VR, one with full VR interactions"
+                                         },
+                                         {
+                                             "version":  "1.0.29",
+                                             "date":  "2026-11-17",
+                                             "notes":  "Stable full release of all the beta features!\n\nHighlights:\n- Steam Frame support! Finger tracking + updated tutorials\n- Configurable laser sights!\n- Magazine physics! Grab, throw, and knock them out of guns!\n- Gun trigger animations and improved hand poses"
+                                         },
+                                         {
+                                             "version":  "1.0.25",
+                                             "date":  "2026-10-24",
+                                             "notes":  "Changes:\n- added support for ticks and satchels\n- fixed offset when two-handing archer, thunderbolt, or arc gun\n- fixed Ronin sword core preventing ability use\n- fixed grab pose for EPG mag"
+                                         },
+                                         {
+                                             "version":  "1.0.24",
+                                             "date":  "2026-10-23",
+                                             "notes":  "The biggest update for TF2VR by far!\n\nHighlights:\n- Brand new head-based Titan control scheme\n- Improved and standardized mag grab poses on all guns\n- \"Shimmer Reduction\" graphics setting, massively reduces jagged edges for very little perf cost!\n- Tons of other polish and bug-fixes!\n\nJoin the Discord to see the full changelog!"
+                                         }
+                                     ]
+                     },
+    "titanfall2addons":  [
+                             {
+                                 "id":  "Titanfall2VR_bhaptics",
+                                 "name":  "bHaptics Support",
+                                 "author":  "floh-bhaptics",
+                                 "version":  "1.7.2",
+                                 "url":  "https://github.com/floh-bhaptics/Titanfall2VR_bhaptics/releases/download/v1.7.2/Titanfall2VR_bhaptics.zip",
+                                 "sha256":  "479d5ed8b021b97bac6bb0bb470972f302b3d9ddc1cad5d580379e55a6855741",
+                                 "size":  1581815,
+                                 "repository":  "https://github.com/floh-bhaptics/Titanfall2VR_bhaptics"
+                             }
+                         ],
+    "titanfall2vrFrame":  {
+                              "id":  "Titanfall2VR",
+                              "name":  "Titanfall 2 VR",
+                              "author":  "CircuitLord",
+                              "description":  "OpenXR campaign VR support for Titanfall 2.",
+                              "version":  "1.0.45",
+                              "url":  "https://github.com/CircuitLord/CircuitLordVRModInstaller/releases/download/mod-packages/Titanfall2VR-1.0.45.zip",
+                              "sha256":  "b08fb80538d59aecb4fc4612114c3481641374a05b762aa59b53c8aea2b64464",
+                              "size":  87262207
+                          }
 }
