@@ -4,10 +4,9 @@ $PublicSlug = "CircuitLord/CircuitLordVRModInstaller"
 # older manifests are frozen for older installers, v3's installer entry follows each release so they update to the latest exe
 $ManifestPath = Join-Path $PublicDir "manifest-v4.json"
 $LegacyManifestPath = Join-Path $PublicDir "manifest-v3.json"
-# build output, the exe keeps the old portable exe name so the latest download link stays valid, the app zip is only for 2.0.10 and 2.0.11
+# build output, the exe keeps the old portable exe name so the latest download link stays valid
 $InstallerDist = Join-Path $PublicDir "dist"
 $SetupAsset = Join-Path $InstallerDist "CircuitLordVRModInstaller.exe"
-$WindowsAppAsset = Join-Path $InstallerDist "CircuitLordVRModInstaller-win-x64.zip"
 $LinuxAsset = Join-Path $InstallerDist "CircuitLordVRModInstaller-linux-arm64"
 
 function Invoke-Native([string]$Exe, [string[]]$Arguments, [switch]$Quiet) {
@@ -38,8 +37,46 @@ function Read-Manifest {
     return $manifest
 }
 
+# Windows PowerShell and PowerShell 7 indent and escape differently, so manifests are reformatted from compact json
+# 2-space indent, matching PowerShell 7, keeps diffs to the changed values
+function Format-Json([string]$Compact) {
+    # Windows PowerShell escapes these, PowerShell 7 leaves them literal
+    $unescaped = @{ "0027" = "'"; "003c" = "<"; "003e" = ">"; "0026" = "&" }
+    $builder = New-Object Text.StringBuilder
+    $depth = 0
+    $inString = $false
+    for ($i = 0; $i -lt $Compact.Length; $i++) {
+        $c = $Compact[$i]
+        if ($inString) {
+            if ($c -eq [char]'\') {
+                $code = if ($Compact[$i + 1] -eq [char]'u') { $Compact.Substring($i + 2, 4).ToLowerInvariant() } else { "" }
+                if ($unescaped.ContainsKey($code)) { [void]$builder.Append($unescaped[$code]); $i += 5 }
+                else { [void]$builder.Append($c).Append($Compact[++$i]) }
+                continue
+            }
+            if ($c -eq [char]'"') { $inString = $false }
+            [void]$builder.Append($c)
+        }
+        elseif ($c -eq [char]'"') { $inString = $true; [void]$builder.Append($c) }
+        elseif ($c -eq [char]'{' -or $c -eq [char]'[') {
+            $close = if ($c -eq [char]'{') { [char]'}' } else { [char]']' }
+            if ($Compact[$i + 1] -eq $close) { [void]$builder.Append($c).Append($close); $i++; continue }
+            $depth++
+            [void]$builder.Append($c).Append("`n").Append("  " * $depth)
+        }
+        elseif ($c -eq [char]'}' -or $c -eq [char]']') {
+            $depth--
+            [void]$builder.Append("`n").Append("  " * $depth).Append($c)
+        }
+        elseif ($c -eq [char]',') { [void]$builder.Append(",`n").Append("  " * $depth) }
+        elseif ($c -eq [char]':') { [void]$builder.Append(": ") }
+        elseif (![char]::IsWhiteSpace($c)) { [void]$builder.Append($c) }
+    }
+    return $builder.ToString()
+}
+
 function Write-Manifest($Manifest, [string]$Path = $ManifestPath) {
-    Write-Utf8 $Path (($Manifest | ConvertTo-Json -Depth 10) + "`n")
+    Write-Utf8 $Path ((Format-Json ($Manifest | ConvertTo-Json -Depth 10 -Compress)) + "`n")
 }
 
 function Set-Prop($Object, [string]$Name, $Value) {

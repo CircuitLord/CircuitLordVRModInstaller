@@ -60,6 +60,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         shell: pwsh
-      # windows powershell writes the manifests in the same format as before
       - run: ./repotools/publish-installer.ps1 -Preview:$${{ inputs.channel == 'preview' }}
         shell: powershell

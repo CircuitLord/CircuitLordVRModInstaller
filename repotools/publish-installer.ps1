@@ -37,12 +37,7 @@ function Release-Info([string]$Path) {
 }
 
 $manifest = Read-Manifest
-# 2.0.10 and 2.0.11 only update from an app zip, the first Rust release ships one and installerWindows stays on it
-if ($manifest.installerWindows.version -like "2.0.*") {
-    Compress-Archive -Path $SetupAsset -DestinationPath $WindowsAppAsset -Force
-    $manifest.installerWindows = Release-Info $WindowsAppAsset
-    $assets += $WindowsAppAsset
-}
+# 2.0.10 and 2.0.11 only update from an app zip, so installerWindows stays on 2.1.0's
 $manifest.installer = Release-Info $SetupAsset
 $manifest.installerLinux = Release-Info $LinuxAsset
 Write-Manifest $manifest

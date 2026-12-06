@@ -39,7 +39,7 @@ foreach ($name in @("version", "url", "sha256", "size")) { Set-Prop $entry $name
 # only stable offers the local package
 Set-Prop $entry channels @()
 $manifestPath = Join-Path $local "manifest.json"
-Write-Utf8 $manifestPath (($manifest | ConvertTo-Json -Depth 10) + "`n")
+Write-Manifest $manifest $manifestPath
 
 Write-Host "building CircuitLord's VR Mod Installer..."
 # debug builds run in place instead of installing themselves
