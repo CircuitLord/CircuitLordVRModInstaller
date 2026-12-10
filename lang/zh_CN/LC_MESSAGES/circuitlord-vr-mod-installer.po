@@ -1,0 +1,403 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_CN\n"
+
+msgid "Game not found"
+msgstr "未找到游戏"
+
+msgid "Ready to play"
+msgstr "可以开玩"
+
+msgid "Ready to install"
+msgstr "可以安装"
+
+msgid "Setup required"
+msgstr "需要设置"
+
+msgid "Update available"
+msgstr "有可用更新"
+
+msgid "Launch in VR"
+msgstr "启动 VR 模式"
+
+msgid "Uninstall"
+msgstr "卸载"
+
+msgid "Install"
+msgstr "安装"
+
+msgid "Reinstall"
+msgstr "重新安装"
+
+msgid "Change"
+msgstr "更改"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Setup"
+msgstr "设置"
+
+msgid "News"
+msgstr "动态"
+
+msgid "Addons"
+msgstr "附加组件"
+
+msgid "Logs"
+msgstr "日志"
+
+msgid "Games"
+msgstr "游戏"
+
+msgid "Not installed"
+msgstr "未安装"
+
+msgid "Titanfall 2 requires you to be signed into the EA app to play."
+msgstr "Titanfall 2 需要登录 EA app 才能游玩。"
+
+msgid "EA app not found. Launch Titanfall 2 once from Steam to install it and sign in, then press Refresh."
+msgstr "未找到 EA app。请先从 Steam 启动一次 Titanfall 2 完成安装并登录，然后点刷新。"
+
+msgid "Open EA app"
+msgstr "打开 EA app"
+
+msgid "Launch from Steam"
+msgstr "从 Steam 启动"
+
+msgid "Choose a game to continue"
+msgstr "请先选择游戏以继续"
+
+msgid "Not found. Press Change and pick your Big Walk folder."
+msgstr "未找到。点「更改」选择 Big Walk 文件夹。"
+
+msgid "Not found. Press Change and pick your Titanfall 2 folder."
+msgstr "未找到。点「更改」选择《泰坦陨落 2》文件夹。"
+
+msgid "Not found. Install Titanfall 2 from Steam, then press Refresh."
+msgstr "未找到。请先从 Steam 安装 Titanfall 2，然后点刷新。"
+
+msgid "Not found. Install Titanfall 2 from Steam, then press Refresh"
+msgstr "未找到。请先从 Steam 安装 Titanfall 2，然后点刷新"
+
+msgid "The mod loader Big Walk VR depends on."
+msgstr "Big Walk VR 所依赖的 Mod 加载器。"
+
+msgid "Remove MelonLoader"
+msgstr "移除 MelonLoader"
+
+msgid "MelonLoader must be removed before Big Walk can launch."
+msgstr "必须先移除 MelonLoader 才能启动 Big Walk。"
+
+msgid "Play normally while seeing VR players' tracked movement"
+msgstr "正常游玩，同时看到 VR 玩家的手部追踪"
+
+msgid "Launch Big Walk in VR, start SteamVR first"
+msgstr "以 VR 模式启动 Big Walk，请先开启 SteamVR"
+
+msgid "Launch Big Walk in VR, start your VR runtime first"
+msgstr "以 VR 模式启动 Big Walk，请先启动 VR 运行环境"
+
+msgid "Finish steps 1-3 first"
+msgstr "请先完成第 1-3 步"
+
+msgid "Launch Titanfall 2 VR"
+msgstr "启动 Titanfall 2 VR"
+
+msgid "Install Titanfall 2 VR first"
+msgstr "请先安装 Titanfall 2 VR"
+
+msgid "Remove and install"
+msgstr "移除并安装"
+
+msgid "Verify game files"
+msgstr "验证游戏文件"
+
+msgid "Installing BepInEx will permanently remove MelonLoader and everything in its Mods, Plugins, and UserData folders."
+msgstr "安装 BepInEx 将永久移除 MelonLoader 及其 Mods、Plugins、UserData 文件夹中的所有内容。"
+
+msgid "Downloading..."
+msgstr "正在下载…"
+
+msgid "Installing..."
+msgstr "正在安装…"
+
+msgid "Refreshing..."
+msgstr "正在刷新…"
+
+msgid "Optimizing textures..."
+msgstr "正在优化贴图…"
+
+msgid "Downloading BepInEx..."
+msgstr "正在下载 BepInEx…"
+
+msgid "Installing BepInEx..."
+msgstr "正在安装 BepInEx…"
+
+msgid "Launching Titanfall 2 VR..."
+msgstr "正在启动 Titanfall 2 VR…"
+
+msgid "Starting Titanfall 2 VR..."
+msgstr "正在启动 Titanfall 2 VR…"
+
+msgid "Launching Big Walk in VR"
+msgstr "正在以 VR 模式启动 Big Walk"
+
+msgid "Launching Big Walk in Non-VR mode"
+msgstr "正在以非 VR 模式启动 Big Walk"
+
+msgid "Make sure your VR runtime is running and your headset is connected."
+msgstr "请确认 VR 运行环境已启动且头显已连接。"
+
+msgid "Everything is up to date"
+msgstr "全部已是最新"
+
+msgid "Titanfall 2 VR is running"
+msgstr "Titanfall 2 VR 正在运行"
+
+msgid "Titanfall 2 VR removed"
+msgstr "Titanfall 2 VR 已移除"
+
+msgid "BepInEx install failed"
+msgstr "BepInEx 安装失败"
+
+msgid "Titanfall 2 VR install failed"
+msgstr "Titanfall 2 VR 安装失败"
+
+msgid "Titanfall 2 VR uninstall failed"
+msgstr "Titanfall 2 VR 卸载失败"
+
+msgid "Restore failed"
+msgstr "恢复失败"
+
+msgid "Launch failed"
+msgstr "启动失败"
+
+msgid "Uninstall failed"
+msgstr "卸载失败"
+
+msgid "Texture optimization failed"
+msgstr "贴图优化失败"
+
+msgid "Installer update failed"
+msgstr "安装器更新失败"
+
+msgid "Couldn't open that"
+msgstr "无法打开"
+
+msgid "Couldn't open the EA app"
+msgstr "无法打开 EA app"
+
+msgid "Couldn't create the crash report"
+msgstr "无法创建崩溃报告"
+
+msgid "Not supported on Standalone"
+msgstr "独立版不支持"
+
+msgid "Settings load failed, using defaults: {error}"
+msgstr "设置加载失败，已使用默认值：{error}"
+
+msgid "Restore vanilla Big Walk"
+msgstr "恢复 Big Walk 原版"
+
+msgid "Permanently removes every installed mod, BepInEx, and MelonLoader."
+msgstr "将永久移除所有已安装的 Mod、BepInEx 与 MelonLoader。"
+
+msgid "Restore vanilla"
+msgstr "恢复原版"
+
+msgid "Removes the addon's files."
+msgstr "移除该附加组件的文件。"
+
+msgid "All mod files and configuration will be removed."
+msgstr "所有 Mod 文件与配置都会被移除。"
+
+msgid "Uninstall Titanfall 2 VR"
+msgstr "卸载 Titanfall 2 VR"
+
+msgid "Removes the TF2VR profile, renamed launcher, and files owned by this installer."
+msgstr "将移除 TF2VR 配置、重命名的启动器，以及本安装器创建的文件。"
+
+msgid "Sign in to EA app"
+msgstr "登录 EA app"
+
+msgid "Sign in and stay signed in so Titanfall 2 VR can start without asking in VR."
+msgstr "请登录并保持登录，这样在 VR 中启动时不会再次询问。"
+
+msgid "I'm signed in"
+msgstr "我已登录"
+
+msgid "Detected apps running as admin"
+msgstr "检测到以管理员权限运行的程序"
+
+msgid "Launch anyway"
+msgstr "仍然启动"
+
+msgid "Allow access to the game folder"
+msgstr "允许访问游戏文件夹"
+
+msgid "Titanfall 2 VR needs to write to {}. Windows will ask for permission once."
+msgstr "Titanfall 2 VR 需要写入 {}。Windows 只会询问一次权限。"
+
+msgid "the game folder needs write access."
+msgstr "游戏文件夹需要写入权限。"
+
+msgid "Doing one-time setup for this game version"
+msgstr "正在为此游戏版本进行一次性设置"
+
+msgid "This can take a minute, please wait."
+msgstr "可能需要一分钟，请稍候。"
+
+msgid "Setup complete"
+msgstr "设置完成"
+
+msgid "Crash report ready"
+msgstr "崩溃报告已就绪"
+
+msgid "Create crash report"
+msgstr "创建崩溃报告"
+
+msgid "Create report"
+msgstr "创建报告"
+
+msgid "Update now"
+msgstr "立即更新"
+
+msgid "Latest"
+msgstr "最新"
+
+msgid "changelog"
+msgstr "更新日志"
+
+msgid "Save found"
+msgstr "找到存档"
+
+msgid "Incomplete save"
+msgstr "存档不完整"
+
+msgid "Big Walk not found"
+msgstr "未找到 Big Walk"
+
+msgid "Verify Big Walk's game files in Steam before playing."
+msgstr "游玩前请先在 Steam 中验证 Big Walk 的游戏文件。"
+
+msgid "Big Walk VR unpacked the game's data. In Steam, right click Big Walk, then Properties > Installed Files > Verify integrity of game files before playing."
+msgstr "Big Walk VR 解包了游戏数据。游玩前请在 Steam 中右键 Big Walk，选择「属性 > 已安装文件 > 验证游戏文件的完整性」。"
+
+msgid "One time after a game update. This can take a minute."
+msgstr "游戏更新后需执行一次，可能需要一分钟。"
+
+msgid "Texture streaming needs about 6 GB free on the Big Walk drive. It turns on at the next launch with enough space."
+msgstr "贴图流式加载需要 Big Walk 所在磁盘约 6 GB 可用空间，下次启动空间足够时会自动开启。"
+
+msgid "Texture streaming is off until Big Walk VR supports this game update."
+msgstr "在 Big Walk VR 支持此游戏更新前，贴图流式加载保持关闭。"
+
+msgid "Titanfall 2 starts normally once to install the EA app. Sign in to EA, close the game, then press Refresh."
+msgstr "请正常启动一次 Titanfall 2 以安装 EA app。登录 EA 后关闭游戏，再点刷新。"
+
+msgid "Starting the EA app. Sign in if it asks, then Titanfall 2 starts."
+msgstr "正在启动 EA app。如有提示请登录，随后 Titanfall 2 会自动启动。"
+
+msgid "Titanfall 2 didn't start. Create a crash report and share it on Discord."
+msgstr "Titanfall 2 未能启动。请创建崩溃报告并在 Discord 上分享。"
+
+msgid "Launching Titanfall 2 from Steam. Sign in to EA when asked, close the game, then press Refresh."
+msgstr "正在从 Steam 启动 Titanfall 2。提示时登录 EA，关闭游戏后点刷新。"
+
+msgid "Installed mods stay in your games. Afterwards, remove it from your Steam library with Manage > Remove non-Steam game."
+msgstr "已安装的 Mod 会保留在游戏中。之后可在 Steam 库中通过「管理 > 移除非 Steam 游戏」移除。"
+
+msgid "Create a ZIP containing {contents}. Logs may contain personal or device details, so review them before sharing."
+msgstr "创建一个包含 {contents} 的 ZIP。日志可能含个人或设备信息，分享前请先检查。"
+
+msgid "The ZIP is selected in Explorer. You can send it in the #support channel on the Discord."
+msgstr "已在资源管理器中选中该 ZIP。你可以发送到 Discord 的 #support 频道。"
+
+msgid "VR may not start. Turn off \"Run this program as an administrator\" in Properties > Compatibility, then restart these apps."
+msgstr "VR 可能无法启动。请在「属性 > 兼容性」中取消勾选「以管理员身份运行此程序」，然后重启这些程序。"
+
+msgid "Installed"
+msgstr "已安装"
+
+msgid "‹  Games"
+msgstr "‹  游戏"
+
+msgid "Addons are optional extras made by community members, not CircuitLord."
+msgstr "附加组件是由社区成员制作的可选内容，并非 CircuitLord 提供。"
+
+msgid "Campaign saves"
+msgstr "战役存档"
+
+msgid "Changelog"
+msgstr "更新日志"
+
+msgid "Choose a game"
+msgstr "选择游戏"
+
+msgid "Community addons"
+msgstr "社区附加组件"
+
+msgid "Couldn't reach the download list. Check your connection and press Refresh."
+msgstr "无法获取下载列表。请检查网络后点刷新。"
+
+msgid "Find Big Walk"
+msgstr "定位 Big Walk"
+
+msgid "Find Titanfall 2"
+msgstr "定位《泰坦陨落 2》"
+
+msgid "I understand, show addons"
+msgstr "我了解，显示附加组件"
+
+msgid "Launch in Non-VR"
+msgstr "启动非 VR 模式"
+
+msgid "Made by other modders. Uninstall addons before reporting a crash."
+msgstr "由其他 Mod 制作者制作。报告崩溃前请先卸载附加组件。"
+
+msgid "Made for the love of VR by CircuitLord"
+msgstr "出于对 VR 的热爱，由 CircuitLord 制作"
+
+msgid "Mod logs"
+msgstr "Mod 日志"
+
+msgid "New"
+msgstr "新"
+
+msgid "New: "
+msgstr "新增："
+
+msgid "Open folder"
+msgstr "打开文件夹"
+
+msgid "Set up BepInEx"
+msgstr "设置 BepInEx"
+
+msgid "Support my work"
+msgstr "支持我的工作"
+
+msgid "They aren't officially supported and may cause bugs or crashes."
+msgstr "它们不受官方支持，可能导致错误或崩溃。"
+
+msgid "Titanfall 2 VR keeps its own campaign, separate from the base game save."
+msgstr "Titanfall 2 VR 使用独立战役存档，与游戏本体存档分开。"
+
+msgid "Uninstall installer"
+msgstr "卸载安装器"
+
+msgid "VR save"
+msgstr "VR 存档"
