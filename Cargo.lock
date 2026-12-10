@@ -586,6 +586,7 @@ dependencies = [
  "libloading",
  "lz4_flex",
  "mslnk",
+ "raw-window-handle",
  "rfd",
  "serde",
  "serde_json",

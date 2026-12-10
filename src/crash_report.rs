@@ -1,3 +1,4 @@
+use crate::i18n;
 use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{self, Write};
@@ -65,7 +66,7 @@ pub fn create(game: &Path, output_directory: Option<&Path>) -> Result<PathBuf> {
     }
 
     if !logs.values().any(|path| path.is_file()) {
-        bail!("No Big Walk log files were found.");
+        bail!(i18n::t("No Big Walk log files were found."));
     }
     add_installer_logs(&mut logs);
     let report = report_path(&output_directory.map_or_else(platform::crash_report_directory, Path::to_path_buf), "BigWalkVR");

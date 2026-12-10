@@ -240,7 +240,7 @@ export component InstalledChip inherits Rectangle {
         }
         Rectangle { width: 7px; }
         Text {
-            text: "Installed";
+            text: @tr("Installed");
             font-size: root.font-size;
             font-weight: 600;
             color: Theme.green;
@@ -435,7 +435,7 @@ export component SupportFooter inherits VerticalLayout {
     alignment: start;
     spacing: 10px;
     Text {
-        text: "Made for the love of VR by CircuitLord";
+        text: @tr("Made for the love of VR by CircuitLord");
         font-size: 11.5px;
         font-italic: true;
         color: Theme.text-dim;
@@ -472,7 +472,7 @@ export component SupportFooter inherits VerticalLayout {
                         vertical-alignment: center;
                     }
                     Text {
-                        text: "Support my work";
+                        text: @tr("Support my work");
                         font-size: 12px;
                         font-weight: 600;
                         color: button.hovered ? Theme.support-hover : Theme.support;

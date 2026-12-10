@@ -20,6 +20,8 @@ pub struct Settings {
     // news keys already shown, None until the first feed loads
     pub big_walk_seen_news: Option<Vec<String>>,
     pub titanfall2_seen_news: Option<Vec<String>>,
+    // 界面语言 zh_CN / en，None 跟随系统
+    pub language: Option<String>,
 }
 
 fn file_path() -> PathBuf {
