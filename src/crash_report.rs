@@ -25,10 +25,11 @@ struct TitanfallCrashMetadata {
     latest_session: Option<String>,
 }
 
+// session.json of xrkit's crash monitor: sha256 of the binaries it ran by file name, sessions of monitors before it name none
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
 struct TitanfallCaptureIdentity {
-    mod_sha256: Option<String>,
+    #[serde(default)]
+    files: BTreeMap<String, String>,
 }
 
 const SESSION_FILES: [&str; 18] = [
@@ -95,7 +96,7 @@ pub fn create_titanfall(game: &Path, output_directory: Option<&Path>) -> Result<
     if let Some(session) = session {
         add_session_files(&mut files, session, "Capture");
         if let Ok(text) = fs::read_to_string(session.join("session.json")) {
-            captured_hash = serde_json::from_str::<TitanfallCaptureIdentity>(&text)?.mod_sha256;
+            captured_hash = serde_json::from_str::<TitanfallCaptureIdentity>(&text)?.files.remove("Titanfall2VR.dll");
         }
     }
     add_newest(&mut files, &profile.join("logs"), "nslog", ".txt", "Northstar");
