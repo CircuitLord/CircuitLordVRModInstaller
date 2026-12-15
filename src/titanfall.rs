@@ -1,3 +1,4 @@
+use crate::i18n;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -75,7 +76,7 @@ pub fn detect_game_path(settings: &mut Settings) {
 
 pub fn set_game_path(settings: &mut Settings, path: &str) -> Result<()> {
     if !has_file(Some(path), EXE_NAME) {
-        bail!("That folder doesn't contain {EXE_NAME}");
+        bail!("{}", i18n::pick("That folder doesn't contain {EXE_NAME}", "该文件夹中没有 {EXE_NAME}").replace("{EXE_NAME}", EXE_NAME));
     }
     settings.titanfall2_path = Some(canonical(path));
     settings.save();

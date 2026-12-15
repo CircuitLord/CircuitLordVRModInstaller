@@ -182,7 +182,7 @@ component ModStepCard inherits Card {
                 spacing: 8px;
                 horizontal-stretch: 0;
                 if root.show-uninstall && !root.busy: Btn {
-                    text: "Uninstall";
+                    text: @tr("Uninstall");
                     kind: ButtonKind.quiet-danger;
                     font-size: 11.5px;
                     padding-x: 6px;
@@ -333,7 +333,7 @@ component GameCardButton inherits Rectangle {
             }
             HorizontalLayout {
                 if root.card.status-new: Text {
-                    text: "New: ";
+                    text: @tr("New: ");
                     font-size: 11.5px;
                     font-weight: 600;
                     color: Theme.amber;
@@ -421,7 +421,7 @@ component ModCard inherits Card {
                         text: "  •  ";
                     }
                     if root.mod.has-changes: LinkButton {
-                        text: "Changelog";
+                        text: @tr("Changelog");
                         clicked => {
                             root.changelog();
                         }
@@ -443,7 +443,7 @@ component ModCard inherits Card {
                 spacing: 8px;
                 horizontal-stretch: 0;
                 if root.mod.show-uninstall && !root.mod.busy: Btn {
-                    text: "Uninstall";
+                    text: @tr("Uninstall");
                     kind: ButtonKind.quiet-danger;
                     font-size: 11.5px;
                     padding-x: 6px;
@@ -546,7 +546,7 @@ component AddonRow inherits Rectangle {
                         text: "  •  ";
                     }
                     if root.mod.has-changes: LinkButton {
-                        text: "Changelog";
+                        text: @tr("Changelog");
                         clicked => {
                             root.changelog();
                         }
@@ -568,7 +568,7 @@ component AddonRow inherits Rectangle {
                 spacing: 8px;
                 horizontal-stretch: 0;
                 if root.mod.show-uninstall && !root.mod.busy: Btn {
-                    text: "Uninstall";
+                    text: @tr("Uninstall");
                     kind: ButtonKind.quiet-danger;
                     font-size: 11.5px;
                     padding-x: 6px;
@@ -601,7 +601,8 @@ component AddonRow inherits Rectangle {
 
 export component MainWindow inherits Window {
     title: root.app-title;
-    icon: @image-url("../assets/app.png");
+    icon: @image-url("../assets/app_64.png");
+
     width: 720px;
     height: 640px;
     no-frame: true;
@@ -611,6 +612,9 @@ export component MainWindow inherits Window {
     forward-focus: keys;
 
     in property <string> app-title;
+    // 当前界面语言，zh_CN / en
+    in property <string> language: "en";
+    callback language-changed(string);
     in property <string> version-text;
     // SteamVR dashboard: no window controls, file pickers or tooltips, the installer uninstalls itself
     in property <bool> dashboard;
@@ -794,6 +798,33 @@ export component MainWindow inherits Window {
                     horizontal-stretch: 0;
                 }
                 Rectangle { }
+                if !root.dashboard: HorizontalLayout {
+                    spacing: 4px;
+                    cross-axis-self-alignment: center;
+                    Btn {
+                        kind: root.language == "en" ? ButtonKind.primary : ButtonKind.quiet;
+                        text: "EN";
+                        width: 40px;
+                        padding-x: 0px;
+                        padding-y: 3px;
+                        font-size: 11px;
+                        clicked => {
+                            root.language-changed("en");
+                        }
+                    }
+                    Btn {
+                        kind: root.language == "zh_CN" ? ButtonKind.primary : ButtonKind.quiet;
+                        text: "中文";
+                        width: 46px;
+                        padding-x: 0px;
+                        padding-y: 3px;
+                        font-size: 11px;
+                        clicked => {
+                            root.language-changed("zh_CN");
+                        }
+                    }
+                }
+                Rectangle { width: 4px; }
                 if !root.dashboard: Rectangle {
                     width: 44px;
                     background: minimize-touch.has-hover ? Theme.hover : transparent;
@@ -882,7 +913,7 @@ export component MainWindow inherits Window {
                     x: 0px;
                     height: max(games-flick.height, self.preferred-height);
                     Label {
-                        text: "Choose a game";
+                        text: @tr("Choose a game");
                         font-size: 20px;
                         font-weight: 600;
                     }
@@ -917,7 +948,7 @@ export component MainWindow inherits Window {
                         }
                         // windows uninstalls from its app list
                         if root.dashboard: Btn {
-                            text: "Uninstall installer";
+                            text: @tr("Uninstall installer");
                             kind: ButtonKind.ghost;
                             font-size: 11.5px;
                             padding-x: 12px;
@@ -943,7 +974,7 @@ export component MainWindow inherits Window {
                     padding-bottom: 12px;
                     spacing: 0px;
                     Btn {
-                        text: "‹  Games";
+                        text: @tr("‹  Games");
                         kind: ButtonKind.ghost;
                         padding-x: 12px;
                         padding-y: 7px;
@@ -984,7 +1015,7 @@ export component MainWindow inherits Window {
                         spacing: 8px;
                         alignment: end;
                         Btn {
-                            text: "Refresh";
+                            text: @tr("Refresh");
                             kind: ButtonKind.ghost;
                             enabled: root.refresh-enabled;
                             cross-axis-self-alignment: center;
@@ -993,7 +1024,7 @@ export component MainWindow inherits Window {
                             }
                         }
                         if root.game == 1: Btn {
-                            text: "Launch in Non-VR";
+                            text: @tr("Launch in Non-VR");
                             kind: ButtonKind.secondary;
                             padding-x: 16px;
                             padding-y: 7px;
@@ -1005,7 +1036,7 @@ export component MainWindow inherits Window {
                             }
                         }
                         Btn {
-                            text: "Launch in VR";
+                            text: @tr("Launch in VR");
                             kind: ButtonKind.launch;
                             padding-x: 16px;
                             padding-y: 7px;
@@ -1038,14 +1069,14 @@ export component MainWindow inherits Window {
                             padding: 3px;
                             spacing: 3px;
                             NavPill {
-                                text: "Setup";
+                                text: @tr("Setup");
                                 checked: root.tab == 0;
                                 clicked => {
                                     root.tab-selected(0);
                                 }
                             }
                             if root.news-tab-visible: NavPill {
-                                text: "News";
+                                text: @tr("News");
                                 checked: root.tab == 1;
                                 badge: root.news-unread;
                                 clicked => {
@@ -1053,14 +1084,14 @@ export component MainWindow inherits Window {
                                 }
                             }
                             if root.addons-tab-visible: NavPill {
-                                text: "Addons";
+                                text: @tr("Addons");
                                 checked: root.tab == 2;
                                 clicked => {
                                     root.tab-selected(2);
                                 }
                             }
                             NavPill {
-                                text: "Logs";
+                                text: @tr("Logs");
                                 checked: root.tab == 3;
                                 clicked => {
                                     root.tab-selected(3);
@@ -1104,7 +1135,7 @@ export component MainWindow inherits Window {
                                     padding-top: 9px;
                                     padding-bottom: 9px;
                                     Text {
-                                        text: "New";
+                                        text: @tr("New");
                                         font-size: 11.5px;
                                         font-weight: 600;
                                         color: Theme.amber;
@@ -1120,7 +1151,7 @@ export component MainWindow inherits Window {
                                     }
                                     Rectangle { width: 10px; }
                                     DimLabel {
-                                        text: "News";
+                                        text: @tr("News");
                                         horizontal-stretch: 0;
                                     }
                                     Rectangle { width: 6px; }
@@ -1159,7 +1190,7 @@ export component MainWindow inherits Window {
                                             alignment: center;
                                             spacing: 3px;
                                             StepTitle {
-                                                text: "Find Big Walk";
+                                                text: @tr("Find Big Walk");
                                             }
                                             WrapDim {
                                                 text: root.game-path-text;
@@ -1171,7 +1202,7 @@ export component MainWindow inherits Window {
                                             horizontal-stretch: 0;
                                             alignment: end;
                                             Btn {
-                                                text: "Open";
+                                                text: @tr("Open");
                                                 kind: ButtonKind.ghost;
                                                 padding-y: 7px;
                                                 enabled: root.open-folder-enabled;
@@ -1181,7 +1212,7 @@ export component MainWindow inherits Window {
                                                 }
                                             }
                                             Btn {
-                                                text: "Change";
+                                                text: @tr("Change");
                                                 kind: ButtonKind.ghost;
                                                 padding-y: 7px;
                                                 cross-axis-self-alignment: center;
@@ -1210,7 +1241,7 @@ export component MainWindow inherits Window {
                                                 alignment: center;
                                                 spacing: 3px;
                                                 StepTitle {
-                                                    text: "Set up BepInEx";
+                                                    text: @tr("Set up BepInEx");
                                                 }
                                                 WrapDim {
                                                     text: root.bepinex-text;
@@ -1284,7 +1315,7 @@ export component MainWindow inherits Window {
                                 if root.offline-notice: VerticalLayout {
                                     padding-top: 12px;
                                     Text {
-                                        text: "Couldn't reach the download list. Check your connection and press Refresh.";
+                                        text: @tr("Couldn't reach the download list. Check your connection and press Refresh.");
                                         color: Theme.text-dim;
                                         horizontal-alignment: center;
                                         wrap: word-wrap;
@@ -1312,14 +1343,14 @@ export component MainWindow inherits Window {
                                         }
                                         Dot { }
                                         QuietLink {
-                                            text: "Mod logs";
+                                            text: @tr("Mod logs");
                                             clicked => {
                                                 root.mod-logs();
                                             }
                                         }
                                         Dot { }
                                         QuietLink {
-                                            text: "Create crash report";
+                                            text: @tr("Create crash report");
                                             enabled: root.crash-report-enabled;
                                             clicked => {
                                                 root.crash-report();
@@ -1327,7 +1358,7 @@ export component MainWindow inherits Window {
                                         }
                                         Dot { }
                                         QuietLink {
-                                            text: "Restore vanilla";
+                                            text: @tr("Restore vanilla");
                                             kind: ButtonKind.quiet-danger;
                                             enabled: root.restore-enabled;
                                             clicked => {
@@ -1363,7 +1394,7 @@ export component MainWindow inherits Window {
                                             alignment: center;
                                             spacing: 3px;
                                             StepTitle {
-                                                text: "Find Titanfall 2";
+                                                text: @tr("Find Titanfall 2");
                                             }
                                             WrapDim {
                                                 text: root.tf-path-text;
@@ -1375,7 +1406,7 @@ export component MainWindow inherits Window {
                                             horizontal-stretch: 0;
                                             alignment: end;
                                             Btn {
-                                                text: "Open";
+                                                text: @tr("Open");
                                                 kind: ButtonKind.ghost;
                                                 padding-y: 7px;
                                                 enabled: root.tf-open-enabled;
@@ -1385,7 +1416,7 @@ export component MainWindow inherits Window {
                                                 }
                                             }
                                             Btn {
-                                                text: "Change";
+                                                text: @tr("Change");
                                                 kind: ButtonKind.ghost;
                                                 padding-y: 7px;
                                                 cross-axis-self-alignment: center;
@@ -1413,7 +1444,7 @@ export component MainWindow inherits Window {
                                             alignment: center;
                                             spacing: 3px;
                                             StepTitle {
-                                                text: "Sign in to EA app";
+                                                text: @tr("Sign in to EA app");
                                             }
                                             WrapDim {
                                                 text: root.tf-ea-text;
@@ -1478,7 +1509,7 @@ export component MainWindow inherits Window {
                                         }
                                         Dot { }
                                         QuietLink {
-                                            text: "Create crash report";
+                                            text: @tr("Create crash report");
                                             enabled: root.crash-report-enabled;
                                             clicked => {
                                                 root.crash-report();
@@ -1486,7 +1517,7 @@ export component MainWindow inherits Window {
                                         }
                                         Dot { }
                                         QuietLink {
-                                            text: "Campaign saves";
+                                            text: @tr("Campaign saves");
                                             enabled: root.saves-enabled;
                                             clicked => {
                                                 root.saves();
@@ -1554,11 +1585,11 @@ export component MainWindow inherits Window {
                                             }
                                             Rectangle { width: 8px; }
                                             if item.unread: Tag {
-                                                text: "New";
+                                                text: @tr("New");
                                                 cross-axis-self-alignment: center;
                                             }
                                             if item.installed: Tag {
-                                                text: "Installed";
+                                                text: @tr("Installed");
                                                 foreground: Theme.green;
                                                 fill: Theme.green-fill;
                                                 edge: Theme.green-fill-border;
@@ -1649,14 +1680,14 @@ export component MainWindow inherits Window {
                                         }
                                         Rectangle { height: 14px; }
                                         Label {
-                                            text: "Community addons";
+                                            text: @tr("Community addons");
                                             font-size: 18px;
                                             font-weight: 600;
                                             horizontal-alignment: center;
                                         }
                                         Rectangle { height: 6px; }
                                         Text {
-                                            text: "Addons are optional extras made by community members, not CircuitLord.";
+                                            text: @tr("Addons are optional extras made by community members, not CircuitLord.");
                                             font-size: 12.5px;
                                             color: Theme.text-dim;
                                             wrap: word-wrap;
@@ -1664,7 +1695,7 @@ export component MainWindow inherits Window {
                                         }
                                         Rectangle { height: 8px; }
                                         Text {
-                                            text: "They aren't officially supported and may cause bugs or crashes.";
+                                            text: @tr("They aren't officially supported and may cause bugs or crashes.");
                                             font-size: 12.5px;
                                             color: Theme.text-dim;
                                             wrap: word-wrap;
@@ -1674,7 +1705,7 @@ export component MainWindow inherits Window {
                                         HorizontalLayout {
                                             alignment: center;
                                             Btn {
-                                                text: "I understand, show addons";
+                                                text: @tr("I understand, show addons");
                                                 padding-x: 16px;
                                                 padding-y: 7px;
                                                 clicked => {
@@ -1687,7 +1718,7 @@ export component MainWindow inherits Window {
                                 if !root.addons-intro-visible: VerticalLayout {
                                     spacing: 10px;
                                     DimLabel {
-                                        text: "Made by other modders. Uninstall addons before reporting a crash.";
+                                        text: @tr("Made by other modders. Uninstall addons before reporting a crash.");
                                     }
                                     Card {
                                         height: addon-rows.preferred-height;
@@ -1855,7 +1886,7 @@ export component MainWindow inherits Window {
                     padding-top: 18px;
                     alignment: end;
                     Btn {
-                        text: "Stop";
+                        text: @tr("Stop");
                         kind: ButtonKind.ghost;
                         padding-x: 16px;
                         padding-y: 7px;
@@ -1878,13 +1909,13 @@ export component MainWindow inherits Window {
                 padding-top: 18px;
                 padding-bottom: 18px;
                 Label {
-                    text: "Campaign save";
+                    text: @tr("Campaign saves");
                     font-size: 16px;
                     font-weight: 600;
                 }
                 Rectangle { height: 6px; }
                 Text {
-                    text: "Titanfall 2 VR keeps its own campaign, separate from the base game save.";
+                    text: @tr("Titanfall 2 VR keeps its own campaign, separate from the base game save.");
                     font-size: 12px;
                     color: Theme.text-dim;
                     wrap: word-wrap;
@@ -1892,7 +1923,7 @@ export component MainWindow inherits Window {
                 Rectangle { height: 16px; }
                 HorizontalLayout {
                     Label {
-                        text: "VR save";
+                        text: @tr("VR save");
                         font-size: 12.5px;
                     }
                     Label {
@@ -1905,7 +1936,7 @@ export component MainWindow inherits Window {
                 Rectangle { height: 18px; }
                 HorizontalLayout {
                     Btn {
-                        text: "Open folder";
+                        text: @tr("Open folder");
                         kind: ButtonKind.ghost;
                         padding-x: 16px;
                         padding-y: 7px;
@@ -1915,7 +1946,7 @@ export component MainWindow inherits Window {
                     }
                     Rectangle { }
                     Btn {
-                        text: "Close";
+                        text: @tr("Close");
                         kind: ButtonKind.ghost;
                         padding-x: 16px;
                         padding-y: 7px;
@@ -1980,7 +2011,7 @@ export component MainWindow inherits Window {
                                             horizontal-stretch: 1;
                                         }
                                         if entry.installed: Tag {
-                                            text: "Installed";
+                                            text: @tr("Installed");
                                             foreground: Theme.green;
                                             fill: Theme.green-fill;
                                             edge: Theme.green-fill-border;
@@ -2010,7 +2041,7 @@ export component MainWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Btn {
-                        text: "Close";
+                        text: @tr("Close");
                         kind: ButtonKind.ghost;
                         padding-x: 16px;
                         padding-y: 7px;
@@ -2151,7 +2182,8 @@ export component MainWindow inherits Window {
     if !root.dashboard: TouchArea {
         x: 0px;
         y: 0px;
-        width: root.width - 88px;
+        // 右侧留出语言按钮（46px）与间距，避免热区盖住它
+        width: root.width - 188px;
         height: 46px;
         pointer-event(event) => {
             if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {

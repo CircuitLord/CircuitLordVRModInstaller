@@ -4,7 +4,11 @@ fn main() {
     let version = std::env::var("INSTALLER_VERSION").unwrap_or_else(|_| std::env::var("CARGO_PKG_VERSION").unwrap());
     println!("cargo:rustc-env=INSTALLER_VERSION={version}");
 
-    let config = slint_build::CompilerConfiguration::new().embed_resources(slint_build::EmbedResourcesKind::EmbedFiles);
+    let config = slint_build::CompilerConfiguration::new()
+        .embed_resources(slint_build::EmbedResourcesKind::EmbedFiles)
+        // translations live in lang/<locale>/LC_MESSAGES/<crate>.po and are embedded at build time
+        .with_bundled_translations("lang")
+        .with_default_translation_context(slint_build::DefaultTranslationContext::None);
     slint_build::compile_with_config("ui/main.slint", config).unwrap();
 
     if std::env::var("CARGO_CFG_TARGET_OS").unwrap() == "windows" {

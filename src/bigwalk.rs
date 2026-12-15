@@ -1,3 +1,4 @@
+use crate::i18n;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -37,7 +38,7 @@ pub fn detect_game_path(settings: &mut Settings) {
 
 pub fn set_game_path(settings: &mut Settings, path: &str) -> Result<()> {
     if !has_file(Some(path), EXE_NAME) {
-        bail!("That folder doesn't contain {EXE_NAME}");
+        bail!("{}", i18n::pick("That folder doesn't contain {EXE_NAME}", "该文件夹中没有 {EXE_NAME}").replace("{EXE_NAME}", EXE_NAME));
     }
     settings.big_walk_path = Some(canonical(path));
     settings.save();

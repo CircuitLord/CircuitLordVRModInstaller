@@ -1,0 +1,403 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "Game not found"
+msgstr "Game not found"
+
+msgid "Ready to play"
+msgstr "Ready to play"
+
+msgid "Ready to install"
+msgstr "Ready to install"
+
+msgid "Setup required"
+msgstr "Setup required"
+
+msgid "Update available"
+msgstr "Update available"
+
+msgid "Launch in VR"
+msgstr "Launch in VR"
+
+msgid "Uninstall"
+msgstr "Uninstall"
+
+msgid "Install"
+msgstr "Install"
+
+msgid "Reinstall"
+msgstr "Reinstall"
+
+msgid "Change"
+msgstr "Change"
+
+msgid "Open"
+msgstr "Open"
+
+msgid "Refresh"
+msgstr "Refresh"
+
+msgid "Cancel"
+msgstr "Cancel"
+
+msgid "Close"
+msgstr "Close"
+
+msgid "Stop"
+msgstr "Stop"
+
+msgid "Setup"
+msgstr "Setup"
+
+msgid "News"
+msgstr "News"
+
+msgid "Addons"
+msgstr "Addons"
+
+msgid "Logs"
+msgstr "Logs"
+
+msgid "Games"
+msgstr "Games"
+
+msgid "Not installed"
+msgstr "Not installed"
+
+msgid "Titanfall 2 requires you to be signed into the EA app to play."
+msgstr "Titanfall 2 requires you to be signed into the EA app to play."
+
+msgid "EA app not found. Launch Titanfall 2 once from Steam to install it and sign in, then press Refresh."
+msgstr "EA app not found. Launch Titanfall 2 once from Steam to install it and sign in, then press Refresh."
+
+msgid "Open EA app"
+msgstr "Open EA app"
+
+msgid "Launch from Steam"
+msgstr "Launch from Steam"
+
+msgid "Choose a game to continue"
+msgstr "Choose a game to continue"
+
+msgid "Not found. Press Change and pick your Big Walk folder."
+msgstr "Not found. Press Change and pick your Big Walk folder."
+
+msgid "Not found. Press Change and pick your Titanfall 2 folder."
+msgstr "Not found. Press Change and pick your Titanfall 2 folder."
+
+msgid "Not found. Install Titanfall 2 from Steam, then press Refresh."
+msgstr "Not found. Install Titanfall 2 from Steam, then press Refresh."
+
+msgid "Not found. Install Titanfall 2 from Steam, then press Refresh"
+msgstr "Not found. Install Titanfall 2 from Steam, then press Refresh"
+
+msgid "The mod loader Big Walk VR depends on."
+msgstr "The mod loader Big Walk VR depends on."
+
+msgid "Remove MelonLoader"
+msgstr "Remove MelonLoader"
+
+msgid "MelonLoader must be removed before Big Walk can launch."
+msgstr "MelonLoader must be removed before Big Walk can launch."
+
+msgid "Play normally while seeing VR players' tracked movement"
+msgstr "Play normally while seeing VR players' tracked movement"
+
+msgid "Launch Big Walk in VR, start SteamVR first"
+msgstr "Launch Big Walk in VR, start SteamVR first"
+
+msgid "Launch Big Walk in VR, start your VR runtime first"
+msgstr "Launch Big Walk in VR, start your VR runtime first"
+
+msgid "Finish steps 1-3 first"
+msgstr "Finish steps 1-3 first"
+
+msgid "Launch Titanfall 2 VR"
+msgstr "Launch Titanfall 2 VR"
+
+msgid "Install Titanfall 2 VR first"
+msgstr "Install Titanfall 2 VR first"
+
+msgid "Remove and install"
+msgstr "Remove and install"
+
+msgid "Verify game files"
+msgstr "Verify game files"
+
+msgid "Installing BepInEx will permanently remove MelonLoader and everything in its Mods, Plugins, and UserData folders."
+msgstr "Installing BepInEx will permanently remove MelonLoader and everything in its Mods, Plugins, and UserData folders."
+
+msgid "Downloading..."
+msgstr "Downloading..."
+
+msgid "Installing..."
+msgstr "Installing..."
+
+msgid "Refreshing..."
+msgstr "Refreshing..."
+
+msgid "Optimizing textures..."
+msgstr "Optimizing textures..."
+
+msgid "Downloading BepInEx..."
+msgstr "Downloading BepInEx..."
+
+msgid "Installing BepInEx..."
+msgstr "Installing BepInEx..."
+
+msgid "Launching Titanfall 2 VR..."
+msgstr "Launching Titanfall 2 VR..."
+
+msgid "Starting Titanfall 2 VR..."
+msgstr "Starting Titanfall 2 VR..."
+
+msgid "Launching Big Walk in VR"
+msgstr "Launching Big Walk in VR"
+
+msgid "Launching Big Walk in Non-VR mode"
+msgstr "Launching Big Walk in Non-VR mode"
+
+msgid "Make sure your VR runtime is running and your headset is connected."
+msgstr "Make sure your VR runtime is running and your headset is connected."
+
+msgid "Everything is up to date"
+msgstr "Everything is up to date"
+
+msgid "Titanfall 2 VR is running"
+msgstr "Titanfall 2 VR is running"
+
+msgid "Titanfall 2 VR removed"
+msgstr "Titanfall 2 VR removed"
+
+msgid "BepInEx install failed"
+msgstr "BepInEx install failed"
+
+msgid "Titanfall 2 VR install failed"
+msgstr "Titanfall 2 VR install failed"
+
+msgid "Titanfall 2 VR uninstall failed"
+msgstr "Titanfall 2 VR uninstall failed"
+
+msgid "Restore failed"
+msgstr "Restore failed"
+
+msgid "Launch failed"
+msgstr "Launch failed"
+
+msgid "Uninstall failed"
+msgstr "Uninstall failed"
+
+msgid "Texture optimization failed"
+msgstr "Texture optimization failed"
+
+msgid "Installer update failed"
+msgstr "Installer update failed"
+
+msgid "Couldn't open that"
+msgstr "Couldn't open that"
+
+msgid "Couldn't open the EA app"
+msgstr "Couldn't open the EA app"
+
+msgid "Couldn't create the crash report"
+msgstr "Couldn't create the crash report"
+
+msgid "Not supported on Standalone"
+msgstr "Not supported on Standalone"
+
+msgid "Settings load failed, using defaults: {error}"
+msgstr "Settings load failed, using defaults: {error}"
+
+msgid "Restore vanilla Big Walk"
+msgstr "Restore vanilla Big Walk"
+
+msgid "Permanently removes every installed mod, BepInEx, and MelonLoader."
+msgstr "Permanently removes every installed mod, BepInEx, and MelonLoader."
+
+msgid "Restore vanilla"
+msgstr "Restore vanilla"
+
+msgid "Removes the addon's files."
+msgstr "Removes the addon's files."
+
+msgid "All mod files and configuration will be removed."
+msgstr "All mod files and configuration will be removed."
+
+msgid "Uninstall Titanfall 2 VR"
+msgstr "Uninstall Titanfall 2 VR"
+
+msgid "Removes the TF2VR profile, renamed launcher, and files owned by this installer."
+msgstr "Removes the TF2VR profile, renamed launcher, and files owned by this installer."
+
+msgid "Sign in to EA app"
+msgstr "Sign in to EA app"
+
+msgid "Sign in and stay signed in so Titanfall 2 VR can start without asking in VR."
+msgstr "Sign in and stay signed in so Titanfall 2 VR can start without asking in VR."
+
+msgid "I'm signed in"
+msgstr "I'm signed in"
+
+msgid "Detected apps running as admin"
+msgstr "Detected apps running as admin"
+
+msgid "Launch anyway"
+msgstr "Launch anyway"
+
+msgid "Allow access to the game folder"
+msgstr "Allow access to the game folder"
+
+msgid "Titanfall 2 VR needs to write to {}. Windows will ask for permission once."
+msgstr "Titanfall 2 VR needs to write to {}. Windows will ask for permission once."
+
+msgid "the game folder needs write access."
+msgstr "the game folder needs write access."
+
+msgid "Doing one-time setup for this game version"
+msgstr "Doing one-time setup for this game version"
+
+msgid "This can take a minute, please wait."
+msgstr "This can take a minute, please wait."
+
+msgid "Setup complete"
+msgstr "Setup complete"
+
+msgid "Crash report ready"
+msgstr "Crash report ready"
+
+msgid "Create crash report"
+msgstr "Create crash report"
+
+msgid "Create report"
+msgstr "Create report"
+
+msgid "Update now"
+msgstr "Update now"
+
+msgid "Latest"
+msgstr "Latest"
+
+msgid "changelog"
+msgstr "changelog"
+
+msgid "Save found"
+msgstr "Save found"
+
+msgid "Incomplete save"
+msgstr "Incomplete save"
+
+msgid "Big Walk not found"
+msgstr "Big Walk not found"
+
+msgid "Verify Big Walk's game files in Steam before playing."
+msgstr "Verify Big Walk's game files in Steam before playing."
+
+msgid "Big Walk VR unpacked the game's data. In Steam, right click Big Walk, then Properties > Installed Files > Verify integrity of game files before playing."
+msgstr "Big Walk VR unpacked the game's data. In Steam, right click Big Walk, then Properties > Installed Files > Verify integrity of game files before playing."
+
+msgid "One time after a game update. This can take a minute."
+msgstr "One time after a game update. This can take a minute."
+
+msgid "Texture streaming needs about 6 GB free on the Big Walk drive. It turns on at the next launch with enough space."
+msgstr "Texture streaming needs about 6 GB free on the Big Walk drive. It turns on at the next launch with enough space."
+
+msgid "Texture streaming is off until Big Walk VR supports this game update."
+msgstr "Texture streaming is off until Big Walk VR supports this game update."
+
+msgid "Titanfall 2 starts normally once to install the EA app. Sign in to EA, close the game, then press Refresh."
+msgstr "Titanfall 2 starts normally once to install the EA app. Sign in to EA, close the game, then press Refresh."
+
+msgid "Starting the EA app. Sign in if it asks, then Titanfall 2 starts."
+msgstr "Starting the EA app. Sign in if it asks, then Titanfall 2 starts."
+
+msgid "Titanfall 2 didn't start. Create a crash report and share it on Discord."
+msgstr "Titanfall 2 didn't start. Create a crash report and share it on Discord."
+
+msgid "Launching Titanfall 2 from Steam. Sign in to EA when asked, close the game, then press Refresh."
+msgstr "Launching Titanfall 2 from Steam. Sign in to EA when asked, close the game, then press Refresh."
+
+msgid "Installed mods stay in your games. Afterwards, remove it from your Steam library with Manage > Remove non-Steam game."
+msgstr "Installed mods stay in your games. Afterwards, remove it from your Steam library with Manage > Remove non-Steam game."
+
+msgid "Create a ZIP containing {contents}. Logs may contain personal or device details, so review them before sharing."
+msgstr "Create a ZIP containing {contents}. Logs may contain personal or device details, so review them before sharing."
+
+msgid "The ZIP is selected in Explorer. You can send it in the #support channel on the Discord."
+msgstr "The ZIP is selected in Explorer. You can send it in the #support channel on the Discord."
+
+msgid "VR may not start. Turn off \"Run this program as an administrator\" in Properties > Compatibility, then restart these apps."
+msgstr "VR may not start. Turn off \"Run this program as an administrator\" in Properties > Compatibility, then restart these apps."
+
+msgid "Installed"
+msgstr "Installed"
+
+msgid "‹  Games"
+msgstr "‹  Games"
+
+msgid "Addons are optional extras made by community members, not CircuitLord."
+msgstr "Addons are optional extras made by community members, not CircuitLord."
+
+msgid "Campaign saves"
+msgstr "Campaign saves"
+
+msgid "Changelog"
+msgstr "Changelog"
+
+msgid "Choose a game"
+msgstr "Choose a game"
+
+msgid "Community addons"
+msgstr "Community addons"
+
+msgid "Couldn't reach the download list. Check your connection and press Refresh."
+msgstr "Couldn't reach the download list. Check your connection and press Refresh."
+
+msgid "Find Big Walk"
+msgstr "Find Big Walk"
+
+msgid "Find Titanfall 2"
+msgstr "Find Titanfall 2"
+
+msgid "I understand, show addons"
+msgstr "I understand, show addons"
+
+msgid "Launch in Non-VR"
+msgstr "Launch in Non-VR"
+
+msgid "Made by other modders. Uninstall addons before reporting a crash."
+msgstr "Made by other modders. Uninstall addons before reporting a crash."
+
+msgid "Made for the love of VR by CircuitLord"
+msgstr "Made for the love of VR by CircuitLord"
+
+msgid "Mod logs"
+msgstr "Mod logs"
+
+msgid "New"
+msgstr "New"
+
+msgid "New: "
+msgstr "New: "
+
+msgid "Open folder"
+msgstr "Open folder"
+
+msgid "Set up BepInEx"
+msgstr "Set up BepInEx"
+
+msgid "Support my work"
+msgstr "Support my work"
+
+msgid "They aren't officially supported and may cause bugs or crashes."
+msgstr "They aren't officially supported and may cause bugs or crashes."
+
+msgid "Titanfall 2 VR keeps its own campaign, separate from the base game save."
+msgstr "Titanfall 2 VR keeps its own campaign, separate from the base game save."
+
+msgid "Uninstall installer"
+msgstr "Uninstall installer"
+
+msgid "VR save"
+msgstr "VR save"

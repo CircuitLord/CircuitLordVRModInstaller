@@ -1,3 +1,4 @@
+use crate::i18n;
 use anyhow::{Context, Result, bail};
 use chrono::NaiveDate;
 use serde::Deserialize;
@@ -117,7 +118,11 @@ impl NewsItem {
 }
 
 pub fn format_date(date: NaiveDate) -> String {
-    date.format("%b %-d, %Y").to_string()
+    if i18n::is_chinese() {
+        date.format("%Y年%m月%d日").to_string()
+    } else {
+        date.format("%b %-d, %Y").to_string()
+    }
 }
 
 fn parse_date(date: &str) -> NaiveDate {
@@ -180,7 +185,7 @@ impl ManifestMod {
             .map(|change| ChangelogItem {
                 version: change.version.clone(),
                 date: format_date(parse_date(&change.date)),
-                notes: change.notes.clone(),
+                notes: i18n::change_notes(&change.version, &change.notes).to_string(),
                 is_installed: installed == Some(change.version.as_str()),
                 is_new: installed.is_some_and(|installed| is_newer(&change.version, installed)),
             })
@@ -190,16 +195,16 @@ impl ManifestMod {
     // announcements before changes on the same day, newest first
     pub fn news(&self, installed: Option<&str>) -> Vec<NewsItem> {
         let posts = self.news.iter().flatten().map(|post| NewsItem {
-            title: post.title.clone(),
-            notes: post.notes.clone(),
+            title: i18n::news_title(&post.title).to_string(),
+            notes: i18n::news_notes(&post.title, &post.notes).to_string(),
             published: parse_date(&post.date),
             is_update: false,
             is_installed: false,
             is_unread: false,
         });
         let changes = self.changes.iter().flatten().map(|change| NewsItem {
-            title: format!("Update v{}", change.version),
-            notes: change.notes.clone(),
+            title: format!("{}{}", i18n::pick("Update v", "更新 v"), change.version),
+            notes: i18n::change_notes(&change.version, &change.notes).to_string(),
             published: parse_date(&change.date),
             is_update: true,
             is_installed: installed == Some(change.version.as_str()),
