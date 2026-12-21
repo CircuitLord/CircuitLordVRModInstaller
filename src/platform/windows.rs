@@ -188,6 +188,22 @@ pub fn steam_exe_path() -> Option<String> {
     exe.is_file().then(|| exe.to_string_lossy().into_owned())
 }
 
+// folders the installed apps list names, games often register only their icon
+pub fn installed_app_folders() -> Vec<PathBuf> {
+    const KEY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+    const KEY_32: &str = r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall";
+    let mut folders = Vec::new();
+    for (hive, key) in [(HKEY_LOCAL_MACHINE, KEY), (HKEY_LOCAL_MACHINE, KEY_32), (HKEY_CURRENT_USER, KEY)] {
+        let Ok(apps) = RegKey::predef(hive).open_subkey(key) else { continue };
+        for app in apps.enum_keys().flatten().filter_map(|name| apps.open_subkey(name).ok()) {
+            let path = |name: &str| app.get_value::<String, _>(name).ok().map(|value| PathBuf::from(value.split(',').next().unwrap().trim_matches('"'))).filter(|path| path.is_absolute());
+            folders.extend(path("InstallLocation"));
+            folders.extend(path("DisplayIcon").iter().flat_map(|icon| icon.ancestors().skip(1)).map(Path::to_path_buf));
+        }
+    }
+    folders
+}
+
 // the EA app registers its install, Steam installs are found in the libraries
 pub fn find_titanfall2() -> Option<String> {
     const KEY: &str = r"SOFTWARE\Respawn\Titanfall2";

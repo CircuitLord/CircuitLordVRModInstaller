@@ -94,6 +94,10 @@ pub fn steam_root() -> Option<String> {
     Some(local_app_data().join("Steam").to_string_lossy().into_owned())
 }
 
+pub fn installed_app_folders() -> Vec<PathBuf> {
+    Vec::new()
+}
+
 pub fn find_titanfall2() -> Option<String> {
     super::find_steam_game("Titanfall2", titanfall::EXE_NAME)
 }

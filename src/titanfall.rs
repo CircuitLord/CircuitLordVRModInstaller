@@ -342,28 +342,6 @@ pub fn uninstall_addon(game: &Path, id: &str) -> Result<()> {
     owned_files::remove(game, id)
 }
 
-// the EA app installs under Program Files, where only admins can write
-pub fn can_write_game_folder(game: &Path) -> Result<bool> {
-    let probe = game.join(".tf2vr-write-test");
-    match fs::write(&probe, "") {
-        Ok(()) => {
-            fs::remove_file(probe)?;
-            Ok(true)
-        }
-        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => Ok(false),
-        Err(error) => Err(error.into()),
-    }
-}
-
-// so installs, launches, and the game's own logs work without admin
-pub fn grant_game_folder_access(game: &Path) -> Result<()> {
-    platform::grant_folder_access(game)?;
-    if !can_write_game_folder(game)? {
-        bail!("{} is still read only after unlocking it.", game.display());
-    }
-    Ok(())
-}
-
 // environment for the game's VR processes, stale overrides from development stay out
 #[cfg(windows)]
 pub fn vr_command(game: &Path, executable: &Path) -> Command {

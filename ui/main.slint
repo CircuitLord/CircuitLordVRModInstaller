@@ -52,6 +52,14 @@ export struct GameCard {
     dim: bool,
 }
 
+// a mod from a ZIP on the game selection
+export struct CustomCard {
+    id: string,
+    name: string,
+    custom: bool,
+    card: GameCard,
+}
+
 // one line of manifest notes, link is set when it has http links
 export struct NoteLine {
     text: string,
@@ -124,8 +132,68 @@ component WrapDim inherits Text {
     wrap: word-wrap;
 }
 
+// setup step 1, the game folder
+component FindGameCard inherits Card {
+    in property <string> title;
+    in property <string> path-text;
+    in property <bool> done;
+    in property <bool> open-enabled;
+    in property <bool> show-buttons: true;
+    callback open;
+    callback change;
+    height: layout.preferred-height;
+    layout := HorizontalLayout {
+        padding-left: root.padding-x;
+        padding-right: root.padding-x;
+        padding-top: root.padding-y;
+        padding-bottom: root.padding-y;
+        CheckBadge {
+            number: "1";
+            done: root.done;
+            y: (parent.height - self.height) / 2;
+        }
+        Rectangle { width: 13px; }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            StepTitle {
+                text: root.title;
+            }
+            WrapDim {
+                text: root.path-text;
+            }
+        }
+        Rectangle { width: 14px; }
+        if root.show-buttons: HorizontalLayout {
+            spacing: 8px;
+            horizontal-stretch: 0;
+            alignment: end;
+            Btn {
+                text: "Open";
+                kind: ButtonKind.ghost;
+                padding-y: 7px;
+                enabled: root.open-enabled;
+                cross-axis-self-alignment: center;
+                clicked => {
+                    root.open();
+                }
+            }
+            Btn {
+                text: "Change";
+                kind: ButtonKind.ghost;
+                padding-y: 7px;
+                cross-axis-self-alignment: center;
+                clicked => {
+                    root.change();
+                }
+            }
+        }
+    }
+}
+
 // setup step installing a game's main mod, with the release dropdown and install progress
 component ModStepCard inherits Card {
+    // empty hides the badge
     in property <string> step;
     in property <string> title;
     in property <string> detail;
@@ -150,12 +218,12 @@ component ModStepCard inherits Card {
         padding-bottom: root.padding-y;
         HorizontalLayout {
             spacing: 0px;
-            CheckBadge {
+            if root.step != "": CheckBadge {
                 number: root.step;
                 done: root.done;
                 y: (parent.height - self.height) / 2;
             }
-            Rectangle { width: 13px; }
+            if root.step != "": Rectangle { width: 13px; }
             VerticalLayout {
                 alignment: center;
                 spacing: 3px;
@@ -172,7 +240,7 @@ component ModStepCard inherits Card {
                         cross-axis-self-alignment: center;
                     }
                 }
-                DimLabel {
+                WrapDim {
                     text: root.detail;
                 }
             }
@@ -301,6 +369,9 @@ component NavPill inherits Rectangle {
 component GameCardButton inherits Rectangle {
     in property <string> title;
     in property <image> art;
+    // shown instead of art
+    in property <bool> symbol;
+    in property <string> tag;
     in property <GameCard> card;
     in property <bool> enabled: true;
     callback clicked;
@@ -313,11 +384,19 @@ component GameCardButton inherits Rectangle {
     HorizontalLayout {
         Rectangle {
             width: 200px;
-            Image {
+            background: root.symbol ? Theme.hover : transparent;
+            if !root.symbol: Image {
                 width: 100%;
                 height: 100%;
                 source: root.art;
                 image-fit: cover;
+                opacity: root.card.dim ? 0.45 : 1;
+            }
+            if root.symbol: Icon {
+                glyph: Glyphs.puzzle;
+                color: Theme.accent;
+                width: 32px;
+                height: 32px;
                 opacity: root.card.dim ? 0.45 : 1;
             }
         }
@@ -326,10 +405,18 @@ component GameCardButton inherits Rectangle {
             padding-right: 12px;
             alignment: center;
             spacing: 3px;
-            Label {
-                text: root.title;
-                font-size: 15px;
-                font-weight: 600;
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Label {
+                    text: root.title;
+                    font-size: 15px;
+                    font-weight: 600;
+                }
+                if root.tag != "": Tag {
+                    text: root.tag;
+                    cross-axis-self-alignment: center;
+                }
             }
             HorizontalLayout {
                 if root.card.status-new: Text {
@@ -344,6 +431,7 @@ component GameCardButton inherits Rectangle {
                     font-size: 11.5px;
                     color: Theme.text-dim;
                     overflow: elide;
+                    horizontal-stretch: 1;
                 }
             }
         }
@@ -632,11 +720,14 @@ export component MainWindow inherits Window {
     in property <GameCard> big-walk-card;
     in property <GameCard> titanfall-card;
     callback select-big-walk();
+    in property <[CustomCard]> custom-cards;
     callback select-titanfall();
+    callback select-custom(string);
+    callback import-zip();
     callback support();
     callback uninstall-app();
 
-    // 1 Big Walk, 2 Titanfall 2
+    // 1 Big Walk, 2 Titanfall 2, 3 a mod from a ZIP
     in property <int> game;
     in property <string> game-name;
     in property <string> game-status;
@@ -708,6 +799,14 @@ export component MainWindow inherits Window {
     callback tf-install();
     callback tf-uninstall();
     callback tf-channels(length, length);
+
+    in property <bool> custom-installed;
+    in property <bool> custom-has-game;
+    in property <[NoteLine]> custom-notes;
+    in property <StepCard> custom-step;
+    callback custom-install();
+    callback custom-uninstall();
+    callback custom-channels(length, length);
 
     in property <[NewsRow]> news;
     callback link-clicked(string);
@@ -881,10 +980,21 @@ export component MainWindow inherits Window {
                 games-layout := VerticalLayout {
                     x: 0px;
                     height: max(games-flick.height, self.preferred-height);
-                    Label {
-                        text: "Choose a game";
-                        font-size: 20px;
-                        font-weight: 600;
+                    HorizontalLayout {
+                        Label {
+                            text: "Choose a game";
+                            font-size: 20px;
+                            font-weight: 600;
+                        }
+                        // the dashboard has no file picker
+                        if !root.dashboard: Btn {
+                            text: "Import custom ZIP";
+                            kind: ButtonKind.ghost;
+                            cross-axis-self-alignment: center;
+                            clicked => {
+                                root.import-zip();
+                            }
+                        }
                     }
                     Rectangle { height: 14px; }
                     GameCardButton {
@@ -903,6 +1013,18 @@ export component MainWindow inherits Window {
                         enabled: root.has-big-walk;
                         clicked => {
                             root.select-big-walk();
+                        }
+                    }
+                    for entry in root.custom-cards: VerticalLayout {
+                        padding-top: 8px;
+                        GameCardButton {
+                            title: entry.name;
+                            symbol: true;
+                            tag: entry.custom ? "CUSTOM" : "";
+                            card: entry.card;
+                            clicked => {
+                                root.select-custom(entry.id);
+                            }
                         }
                     }
                     Rectangle { vertical-stretch: 1; min-height: 16px; }
@@ -959,7 +1081,13 @@ export component MainWindow inherits Window {
                         height: 30px;
                         cross-axis-self-alignment: center;
                         clip: true;
-                        Image {
+                        if root.game == 3: Icon {
+                            glyph: Glyphs.puzzle;
+                            color: Theme.accent;
+                            width: 22px;
+                            height: 22px;
+                        }
+                        if root.game != 3: Image {
                             height: 100%;
                             x: 0px;
                             width: self.height * 460 / 215;
@@ -1142,54 +1270,16 @@ export component MainWindow inherits Window {
 
                             if root.game == 1: VerticalLayout {
                                 spacing: 8px;
-                                Card {
-                                    height: find-layout.preferred-height;
-                                    find-layout := HorizontalLayout {
-                                        padding-left: 16px;
-                                        padding-right: 16px;
-                                        padding-top: 13px;
-                                        padding-bottom: 13px;
-                                        CheckBadge {
-                                            number: "1";
-                                            done: root.game-done;
-                                            y: (parent.height - self.height) / 2;
-                                        }
-                                        Rectangle { width: 13px; }
-                                        VerticalLayout {
-                                            alignment: center;
-                                            spacing: 3px;
-                                            StepTitle {
-                                                text: "Find Big Walk";
-                                            }
-                                            WrapDim {
-                                                text: root.game-path-text;
-                                            }
-                                        }
-                                        Rectangle { width: 14px; }
-                                        HorizontalLayout {
-                                            spacing: 8px;
-                                            horizontal-stretch: 0;
-                                            alignment: end;
-                                            Btn {
-                                                text: "Open";
-                                                kind: ButtonKind.ghost;
-                                                padding-y: 7px;
-                                                enabled: root.open-folder-enabled;
-                                                cross-axis-self-alignment: center;
-                                                clicked => {
-                                                    root.open-game-folder();
-                                                }
-                                            }
-                                            Btn {
-                                                text: "Change";
-                                                kind: ButtonKind.ghost;
-                                                padding-y: 7px;
-                                                cross-axis-self-alignment: center;
-                                                clicked => {
-                                                    root.change-game-folder();
-                                                }
-                                            }
-                                        }
+                                FindGameCard {
+                                    title: "Find Big Walk";
+                                    path-text: root.game-path-text;
+                                    done: root.game-done;
+                                    open-enabled: root.open-folder-enabled;
+                                    open => {
+                                        root.open-game-folder();
+                                    }
+                                    change => {
+                                        root.change-game-folder();
                                     }
                                 }
                                 Card {
@@ -1344,56 +1434,81 @@ export component MainWindow inherits Window {
                                 }
                             }
 
-                            if root.game == 2: VerticalLayout {
+                            if root.game == 3: VerticalLayout {
                                 spacing: 8px;
-                                Card {
-                                    height: tf-find-layout.preferred-height;
-                                    tf-find-layout := HorizontalLayout {
+                                ModStepCard {
+                                    title: root.game-name;
+                                    detail: root.custom-step.detail;
+                                    channel-tag: root.custom-step.channel-tag;
+                                    done: root.custom-step.done;
+                                    state: root.custom-step.state;
+                                    label: root.custom-step.label;
+                                    action-enabled: root.custom-step.action-enabled;
+                                    show-uninstall: root.custom-step.show-uninstall;
+                                    install => {
+                                        root.custom-install();
+                                    }
+                                    uninstall => {
+                                        root.custom-uninstall();
+                                    }
+                                    channels(x, y) => {
+                                        root.custom-channels(x, y);
+                                    }
+                                }
+                                if root.custom-notes.length > 0: Card {
+                                    height: custom-notes-layout.preferred-height;
+                                    custom-notes-layout := VerticalLayout {
                                         padding-left: 16px;
                                         padding-right: 16px;
                                         padding-top: 13px;
                                         padding-bottom: 13px;
-                                        CheckBadge {
-                                            number: "1";
-                                            done: root.tf-game-done;
-                                            y: (parent.height - self.height) / 2;
+                                        spacing: 6px;
+                                        StepTitle {
+                                            text: "Notes";
                                         }
-                                        Rectangle { width: 13px; }
-                                        VerticalLayout {
-                                            alignment: center;
-                                            spacing: 3px;
-                                            StepTitle {
-                                                text: "Find Titanfall 2";
-                                            }
-                                            WrapDim {
-                                                text: root.tf-path-text;
+                                        Notes {
+                                            lines: root.custom-notes;
+                                            link-clicked(link) => {
+                                                root.link-clicked(link);
                                             }
                                         }
-                                        Rectangle { width: 14px; }
-                                        if !root.dashboard: HorizontalLayout {
-                                            spacing: 8px;
-                                            horizontal-stretch: 0;
-                                            alignment: end;
-                                            Btn {
-                                                text: "Open";
-                                                kind: ButtonKind.ghost;
-                                                padding-y: 7px;
-                                                enabled: root.tf-open-enabled;
-                                                cross-axis-self-alignment: center;
-                                                clicked => {
-                                                    root.open-game-folder();
-                                                }
-                                            }
-                                            Btn {
-                                                text: "Change";
-                                                kind: ButtonKind.ghost;
-                                                padding-y: 7px;
-                                                cross-axis-self-alignment: center;
-                                                clicked => {
-                                                    root.change-game-folder();
-                                                }
-                                            }
+                                    }
+                                }
+                                if root.custom-installed: HorizontalLayout {
+                                    padding-top: 14px;
+                                    padding-bottom: 18px;
+                                    alignment: center;
+                                    spacing: 4px;
+                                    QuietLink {
+                                        text: "Open game folder";
+                                        enabled: root.custom-has-game;
+                                        clicked => {
+                                            root.open-game-folder();
                                         }
+                                    }
+                                    Dot { }
+                                    QuietLink {
+                                        text: "Change game folder";
+                                        clicked => {
+                                            root.change-game-folder();
+                                        }
+                                    }
+                                }
+                            }
+
+                            if root.game == 2: VerticalLayout {
+                                spacing: 8px;
+                                FindGameCard {
+                                    title: "Find Titanfall 2";
+                                    path-text: root.tf-path-text;
+                                    done: root.tf-game-done;
+                                    open-enabled: root.tf-open-enabled;
+                                    show-buttons: !root.dashboard;
+                                    open => {
+                                        root.open-game-folder();
+                                    }
+                                    change => {
+                                        root.change-game-folder();
                                     }
                                 }
                                 if root.tf-ea-visible: Card {

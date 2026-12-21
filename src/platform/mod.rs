@@ -1,6 +1,8 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use crate::fs_util::{canonical, has_file};
+use anyhow::{Result, bail};
+
+use crate::fs_util::{canonical, has_file, normalize};
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -17,6 +19,34 @@ pub fn find_steam_game(folder_name: &str, exe_name: &str) -> Option<String> {
         .map(|library| Path::new(&library).join("steamapps").join("common").join(folder_name).to_string_lossy().into_owned())
         .find(|candidate| has_file(Some(candidate), exe_name))
         .map(|path| canonical(&path))
+}
+
+// the folder of an installed game holding this exe, from Steam's libraries and the system's app list
+pub fn find_game(exe: &str) -> Option<PathBuf> {
+    let steam = steam_libraries().into_iter().flat_map(|library| std::fs::read_dir(Path::new(&library).join("steamapps").join("common"))).flatten().flatten().map(|entry| entry.path());
+    let exe = normalize(exe);
+    steam.chain(installed_app_folders()).find(|folder| folder.join(&exe).is_file()).map(|folder| canonical(&folder.to_string_lossy()).into())
+}
+
+pub fn can_write_folder(folder: &Path) -> Result<bool> {
+    let probe = folder.join(".circuitlord-write-test");
+    match std::fs::write(&probe, "") {
+        Ok(()) => {
+            std::fs::remove_file(probe)?;
+            Ok(true)
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => Ok(false),
+        Err(error) => Err(error.into()),
+    }
+}
+
+// so installs, launches, and the game's own logs work without admin
+pub fn unlock_folder(folder: &Path) -> Result<()> {
+    grant_folder_access(folder)?;
+    if !can_write_folder(folder)? {
+        bail!("{} is still read only after unlocking it.", folder.display());
+    }
+    Ok(())
 }
 
 fn steam_libraries() -> Vec<String> {

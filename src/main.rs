@@ -4,6 +4,7 @@ mod app;
 mod bepinex;
 mod bigwalk;
 mod crash_report;
+mod custom_mods;
 #[cfg(target_os = "linux")]
 mod dashboard;
 mod fs_util;

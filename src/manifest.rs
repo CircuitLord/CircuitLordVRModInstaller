@@ -19,6 +19,8 @@ pub struct Manifest {
     // third party packages unpacked into the TF2VR profile, each release reviewed before listing
     pub titanfall2addons: Option<Vec<ManifestMod>>,
     pub mods: Option<Vec<ManifestMod>>,
+    // releases of custom ZIP mods by their mod.json id, Windows only
+    pub custom_mods: Vec<ManifestMod>,
 }
 
 #[derive(Deserialize, Clone, Default, Debug)]
@@ -131,7 +133,7 @@ impl Manifest {
         if manifest.schema_version != 4 || manifest.bepinex.is_none() || manifest.mods.is_none() || manifest.titanfall2addons.is_none() {
             bail!("invalid manifest schema");
         }
-        let packages = manifest.mods().iter().chain(manifest.titanfall2addons()).chain(&manifest.titanfall2vr).chain(&manifest.titanfall2vr_frame);
+        let packages = manifest.mods().iter().chain(manifest.titanfall2addons()).chain(&manifest.titanfall2vr).chain(&manifest.titanfall2vr_frame).chain(&manifest.custom_mods);
         for package in packages {
             let dates = package.changes.iter().flatten().map(|change| &change.date).chain(package.news.iter().flatten().map(|post| &post.date));
             for date in dates {
