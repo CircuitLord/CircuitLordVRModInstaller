@@ -51,6 +51,11 @@
       ],
       "news": [
         {
+          "date": "2026-12-21",
+          "title": "Big Walk VR v1.2.8",
+          "notes": "Changes:\n- fixed throwing not working when the host did not have the mod\n- fixed text chat not rendering correctly in single pass"
+        },
+        {
           "date": "2026-12-04",
           "title": "Big Walk VR v1.2.6",
           "notes": "Changes:\n- Implemented texture streaming, which massively reduces memory usage\n- Improved foliage density\n- Misc crash/performance fixes"
