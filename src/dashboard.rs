@@ -23,6 +23,7 @@ const OVERLAY_KEY: &str = "circuitlord.vrmodinstaller";
 const LAUNCHER_KEY: &str = "circuitlord.vrmodinstaller.launcher";
 const OVERLAY_NAME: &str = "CircuitLord's VR Mod Installer";
 const OVERLAY_ARGUMENT: &str = "--overlay";
+const NOT_INSTALLED_MESSAGE: &str = "This copy isn't installed. Download and run install-frame.desktop from github.com/CircuitLord/CircuitLordVRModInstaller, then open the installer from your Steam library.";
 // overlays show near headset resolution, so the window renders at twice its size
 const SCALE: f32 = 2.0;
 const WIDTH_IN_METERS: f32 = 1.5;
@@ -35,6 +36,11 @@ static SHOW_REQUESTED: AtomicBool = AtomicBool::new(false);
 
 fn install_dir() -> PathBuf {
     platform::local_app_data().join("CircuitLordVRModInstaller")
+}
+
+// install-frame.sh's copy, the only one that registers with SteamVR
+fn is_installed(exe: &Path) -> bool {
+    exe.parent() == Some(install_dir().as_path())
 }
 
 // registers the dashboard app with SteamVR and starts it, a running one opens the dashboard to itself
@@ -53,6 +59,12 @@ pub fn run_launcher(args: &[String]) -> Option<i32> {
 
 fn launch() -> Result<()> {
     let exe = std::env::current_exe()?;
+    if !is_installed(&exe) {
+        if let Err(error) = std::process::Command::new("kdialog").arg("--title").arg(OVERLAY_NAME).arg("--error").arg(NOT_INSTALLED_MESSAGE).spawn() {
+            log::write(format!("kdialog failed: {error}"));
+        }
+        bail!("not installed, runs from {}", exe.display());
+    }
     // stays running while an install or launch finishes off the dashboard
     let overlay_command = format!("{}\0{OVERLAY_ARGUMENT}\0", exe.display());
     if let Some(running) = platform::find_process_by(|command| command == overlay_command) {
@@ -73,6 +85,19 @@ fn launch() -> Result<()> {
     // matched by its path it would count as the overlay, which then couldn't start
     unsafe { std::env::set_var("STEAMVR_APPKEY", LAUNCHER_KEY) };
     let vr = OpenVr::init()?;
+    // SteamVR keeps the first registration of a key until it restarts, so a stray copy's would launch instead of ours and its running overlay fails the launch with ApplicationAlreadyRunning
+    if let Some(registered) = vr.application_binary_path(OVERLAY_KEY)? && registered != exe {
+        let stray = vr.application_process_id(OVERLAY_KEY);
+        log::write(format!("removing stray registration {} pid {stray}", registered.display()));
+        if stray != 0 {
+            platform::kill_process(stray);
+            // a killed process keeps an empty command line until it's reaped
+            while std::fs::read(format!("/proc/{stray}/cmdline")).is_ok_and(|command| !command.is_empty()) {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
+        vr.check(vr.remove_application_manifest(&registered.parent().unwrap().join("dashboard.vrmanifest")))?;
+    }
     let manifest = exe.parent().unwrap().join("dashboard.vrmanifest");
     let json = serde_json::json!({
         "source": "builtin",
@@ -98,10 +123,10 @@ fn launch() -> Result<()> {
 // install-frame.sh's layout, game and mod files stay, steam removes its library entry with Remove non-Steam game
 pub fn uninstall_app() -> Result<()> {
     let exe = std::env::current_exe()?;
-    let install_dir = install_dir();
-    if exe.parent() != Some(install_dir.as_path()) {
+    if !is_installed(&exe) {
         bail!("only the installed app uninstalls itself, this one runs from {}", exe.display());
     }
+    let install_dir = install_dir();
     OVERLAY.with(|overlay| {
         let overlay = overlay.borrow();
         let vr = &overlay.as_ref().unwrap().vr;
@@ -389,6 +414,8 @@ const SYSTEM_ACKNOWLEDGE_QUIT_EXITING: usize = 47;
 const APPLICATIONS_ADD_MANIFEST: usize = 0;
 const APPLICATIONS_REMOVE_MANIFEST: usize = 1;
 const APPLICATIONS_LAUNCH_DASHBOARD_OVERLAY: usize = 9;
+const APPLICATIONS_GET_PROCESS_ID: usize = 12;
+const APPLICATIONS_GET_PROPERTY_STRING: usize = 14;
 const APPLICATIONS_SET_AUTO_LAUNCH: usize = 17;
 const OVERLAY_SET_FLAG: usize = 11;
 const OVERLAY_SET_WIDTH_IN_METERS: usize = 22;
@@ -402,6 +429,8 @@ const OVERLAY_SET_FROM_FILE: usize = 63;
 const OVERLAY_CREATE_DASHBOARD: usize = 67;
 const OVERLAY_SHOW_DASHBOARD: usize = 72;
 const APPLICATION_TYPE_OVERLAY: i32 = 2;
+const APPLICATION_PROPERTY_BINARY_PATH: i32 = 13;
+const APPLICATION_ERROR_UNKNOWN: i32 = 104;
 
 // SteamVR's client through its C function tables
 struct OpenVr {
@@ -488,6 +517,26 @@ impl OpenVr {
     fn launch_dashboard_overlay(&self, key: &str) -> i32 {
         let key = c_string(key);
         vr_call!(self.applications, APPLICATIONS_LAUNCH_DASHBOARD_OVERLAY, fn(*const c_char) -> i32, key.as_ptr())
+    }
+
+    // none when the key isn't registered
+    fn application_binary_path(&self, key: &str) -> Result<Option<PathBuf>> {
+        let key = c_string(key);
+        let mut buffer = vec![0u8; 4096];
+        let mut error = 0i32;
+        vr_call!(self.applications, APPLICATIONS_GET_PROPERTY_STRING, fn(*const c_char, i32, *mut c_char, u32, *mut i32) -> u32, key.as_ptr(), APPLICATION_PROPERTY_BINARY_PATH, buffer.as_mut_ptr() as *mut c_char, buffer.len() as u32, &mut error);
+        if error == APPLICATION_ERROR_UNKNOWN {
+            return Ok(None);
+        }
+        self.check(error)?;
+        let path = std::ffi::CStr::from_bytes_until_nul(&buffer).unwrap();
+        Ok(Some(PathBuf::from(path.to_string_lossy().into_owned())))
+    }
+
+    // 0 when it isn't running
+    fn application_process_id(&self, key: &str) -> u32 {
+        let key = c_string(key);
+        vr_call!(self.applications, APPLICATIONS_GET_PROCESS_ID, fn(*const c_char) -> u32, key.as_ptr())
     }
 
     fn set_application_auto_launch(&self, key: &str, enabled: bool) -> i32 {
