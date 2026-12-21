@@ -46,6 +46,6 @@ $old = Get-Content $LegacyManifestPath -Raw | ConvertFrom-Json
 $old.installer = Release-Info $SetupAsset
 Write-Manifest $old $LegacyManifestPath
 
-Publish-ReleaseAsset -Path $assets -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Notes "Windows: download CircuitLordVRModInstaller.exe. Steam Frame: CircuitLordVRModInstaller-linux-arm64." -Latest
+Publish-ReleaseAsset -Path $assets -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Notes "Windows: download CircuitLordVRModInstaller.exe. Steam Frame: install with install-frame.desktop from the repo, the linux-arm64 file doesn't run on its own." -Latest
 Commit-Manifest "release installer $version"
 Write-Host "published installer v$version"
