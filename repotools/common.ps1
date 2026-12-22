@@ -88,7 +88,7 @@ function Release-AssetUrl([string]$Tag, [string]$FileName) {
     return "https://github.com/$PublicSlug/releases/download/$Tag/$FileName"
 }
 
-function Publish-ReleaseAsset([string[]]$Path, [string]$Tag, [string]$Title, [string]$Notes, [switch]$Replace, [switch]$Prerelease, [switch]$Latest) {
+function Publish-ReleaseAsset([string[]]$Path, [string]$Tag, [string]$Title, [switch]$Replace, [switch]$Prerelease, [switch]$Latest) {
     if (!(Get-Command gh -ErrorAction SilentlyContinue)) { throw "gh CLI not found" }
     $exists = (Invoke-Native gh @("release", "view", $Tag, "--repo", $PublicSlug) -Quiet) -eq 0
     if ($exists) {
@@ -97,7 +97,8 @@ function Publish-ReleaseAsset([string[]]$Path, [string]$Tag, [string]$Title, [st
         if ((Invoke-Native gh $arguments) -ne 0) { throw "release upload failed" }
         return
     }
-    $arguments = @("release", "create", $Tag) + $Path + @("--repo", $PublicSlug, "--title", $Title, "--notes", $Notes, "--latest=$("$Latest".ToLower())")
+    # one argument, Windows PowerShell drops empty ones
+    $arguments = @("release", "create", $Tag) + $Path + @("--repo", $PublicSlug, "--title", $Title, "--notes=","--latest=$("$Latest".ToLower())")
     if ($Prerelease) { $arguments += "--prerelease" }
     if ((Invoke-Native gh $arguments) -ne 0) {
         throw "release creation failed"

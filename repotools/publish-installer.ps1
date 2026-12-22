@@ -3,23 +3,21 @@ param(
     [switch]$Preview
 )
 
-# run by .github/workflows/release-installer.yml once dist holds both builds
-# release tag v<version> marked latest, which the download link follows, manifest-v4.json installer and installerLinux and manifest-v3.json installer point at its assets
+# run by .github/workflows/release-installer.yml once dist holds the Windows build
+# release tag v<version> marked latest, which the download link follows, manifest-v4.json and manifest-v3.json installer point at its exe
+# Steam Frame builds are paused, installerLinux stays on 2.1.2 so Frame installs keep working
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
 
 if (Read-Native git @("-C", $PublicDir, "status", "--porcelain")) {
     throw "commit the installer repo before publishing"
 }
-$assets = @($SetupAsset, $LinuxAsset)
-foreach ($asset in $assets) {
-    if (!(Test-Path $asset)) { throw "missing build $asset" }
-}
+if (!(Test-Path $SetupAsset)) { throw "missing build $SetupAsset" }
 $version = ([version](Get-Item $SetupAsset).VersionInfo.FileVersion).ToString(3)
 
 if ($Preview) {
     $tag = "preview-v$version"
-    Publish-ReleaseAsset -Path $assets -Tag $tag -Title "CircuitLord's VR Mod Installer v$version preview" -Notes "Preview build for testing, not offered as an update." -Replace -Prerelease
+    Publish-ReleaseAsset -Path $SetupAsset -Tag $tag -Title "CircuitLord's VR Mod Installer v$version preview" -Replace -Prerelease
     Write-Host "published preview v$version to $tag"
     return
 }
@@ -39,13 +37,12 @@ function Release-Info([string]$Path) {
 $manifest = Read-Manifest
 # 2.0.10 and 2.0.11 only update from an app zip, so installerWindows stays on 2.1.0's
 $manifest.installer = Release-Info $SetupAsset
-$manifest.installerLinux = Release-Info $LinuxAsset
 Write-Manifest $manifest
 # 2.0.9 and older read manifest-v3.json
 $old = Get-Content $LegacyManifestPath -Raw | ConvertFrom-Json
 $old.installer = Release-Info $SetupAsset
 Write-Manifest $old $LegacyManifestPath
 
-Publish-ReleaseAsset -Path $assets -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Notes "Windows: download CircuitLordVRModInstaller.exe. Steam Frame: install with install-frame.desktop from the repo, the linux-arm64 file doesn't run on its own." -Latest
+Publish-ReleaseAsset -Path $SetupAsset -Tag $tag -Title "CircuitLord's VR Mod Installer v$version" -Latest
 Commit-Manifest "release installer $version"
 Write-Host "published installer v$version"

@@ -87,6 +87,6 @@ if ($NoPush) {
     return
 }
 
-Publish-ReleaseAsset -Path $packagePath -Tag $releaseTag -Title "Mod packages" -Notes "Versioned packages used by CircuitLord's VR Mod Installer."
+Publish-ReleaseAsset -Path $packagePath -Tag $releaseTag -Title "Mod packages"
 Commit-Manifest "update mod package $($metadata.version)"
 Write-Host "published $label $($metadata.id) $($metadata.version)"
