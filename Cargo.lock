@@ -575,7 +575,7 @@ dependencies = [
 
 [[package]]
 name = "circuitlord-vr-mod-installer"
-version = "2.1.2"
+version = "2.1.3"
 dependencies = [
  "anyhow",
  "chrono",
