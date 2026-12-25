@@ -49,18 +49,6 @@ Your non-vr friends can install the mod and still play in flatscreen!
 Launching Big Walk normally through Steam stays non-VR while showing VR players' tracked movement. To play in VR, start SteamVR and use the installer's Launch in VR button.
 
 
-## Building from source
-
-Written in Rust with [Slint](https://slint.dev). Needs Rust, PowerShell 7, and Docker for the Steam Frame cross build.
-
-```
-pwsh repotools/build-installer.ps1
-```
-
-Output is the Windows installer `dist/CircuitLordVRModInstaller.exe` and the Steam Frame binary `dist/CircuitLordVRModInstaller-linux-arm64`. Releases build and publish from the Release installer GitHub Actions workflow. `preview` makes a prerelease that isn't offered as an update, `release` publishes to everyone.
-
-For a debug build on Windows, run `cargo run`.
-
 ## How it works
 
 `manifest-v4.json` lists the installer version and each mod release with its download URL and SHA-256 hash. The app compares it against what is installed and shows Install or Update. Older manifests stay frozen so older installers can still update themselves.
